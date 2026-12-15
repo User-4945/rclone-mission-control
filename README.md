@@ -8,7 +8,7 @@ Rclone Mission Control is a local Windows desktop operations centre for checking
 
 ## Windows desktop preview
 
-[Download the v0.1.2-beta EXE installer](https://github.com/User-4945/rclone-mission-control/releases/download/v0.1.2-beta/Rclone-Mission-Control-v0.1.2-beta-Setup.exe) · [Optional portable ZIP](https://github.com/User-4945/rclone-mission-control/releases/download/v0.1.2-beta/Rclone-Mission-Control-v0.1.2-beta.zip)
+[Download the v0.1.4-alpha EXE installer](https://github.com/User-4945/rclone-mission-control/releases/download/v0.1.4-alpha/Rclone-Mission-Control-v0.1.4-alpha-Setup.exe) · [Optional portable ZIP](https://github.com/User-4945/rclone-mission-control/releases/download/v0.1.4-alpha/Rclone-Mission-Control-v0.1.4-alpha.zip)
 
 Run the EXE, select the folder containing your existing rclone.exe, then open Rclone Mission Control from the Start menu. The app opens in its own window. For the ZIP, extract it and run MissionControlSetup.bat from the extracted folder.
 
@@ -18,7 +18,7 @@ Use **About → Check for updates** to find the newest eligible Windows EXE inst
 
 ### Desktop screenshots
 
-Screenshots show sample local remotes only.
+These screenshots show the previous desktop preview with sample remotes only.
 
 | Light | Dark |
 | --- | --- |

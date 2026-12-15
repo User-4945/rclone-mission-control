@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
         Title="Rclone Mission Control"
-        Width="1280"
+        Width="1320"
         Height="860"
         MinWidth="720"
         MinHeight="520"
@@ -34,6 +34,8 @@
                         <Border x:Name="Chrome"
                                 Background="{TemplateBinding Background}"
                                 CornerRadius="7"
+                                BorderThickness="3,0,0,0"
+                                BorderBrush="Transparent"
                                 Padding="{TemplateBinding Padding}">
                             <ContentPresenter VerticalAlignment="Center"
                                               HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/>
@@ -44,6 +46,7 @@
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
                                 <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource NavigationSelected}"/>
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Accent}"/>
                                 <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
@@ -177,11 +180,15 @@
                 <Border Grid.Row="0" Padding="24,16" Background="{DynamicResource WindowBackground}"
                         BorderBrush="{DynamicResource SurfaceBorder}" BorderThickness="0,0,0,1">
                     <DockPanel LastChildFill="True">
-                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border DockPanel.Dock="Right" VerticalAlignment="Center" Padding="12,7" CornerRadius="8"
+                                Background="{DynamicResource SurfaceBackground}"
+                                BorderBrush="{DynamicResource SurfaceBorder}" BorderThickness="1">
+                            <StackPanel Orientation="Horizontal">
                             <Ellipse x:Name="ApiStatusIndicator" Width="9" Height="9" Fill="{DynamicResource Accent}" Margin="0,0,8,0"/>
                             <TextBlock x:Name="ApiStatusText" Text="Starting local service" Foreground="{DynamicResource TextSecondary}"
                                        VerticalAlignment="Center"/>
-                        </StackPanel>
+                            </StackPanel>
+                        </Border>
                         <StackPanel>
                             <TextBlock x:Name="PageTitle" Text="Overview" FontSize="20" FontWeight="SemiBold"/>
                             <TextBlock x:Name="PageSubtitle" Text="Cloud operations and health" Margin="0,3,0,0"

@@ -50,6 +50,7 @@ $appFiles = @(
     "start-api.ps1",
     "docs\release-notes-v0.1.0-preview.md",
     "docs\release-notes-v0.1.2-beta.md",
+    "docs\release-notes-v0.1.4-alpha.md",
     "docs\roadmap.md",
     "docs\screenshots\overview.png",
     "docs\screenshots\incident-drawer.png",

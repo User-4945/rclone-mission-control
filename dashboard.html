@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#101a30">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-<title>Rclone Control Centre</title>
+<title>Rclone Mission Control</title>
 <style>
 :root {
     color-scheme: dark;
@@ -633,6 +633,134 @@ h2 { margin: 0; font-size: 1.2rem; }
     #notice[data-kind="success"], .problem-healthy { color: #08733f; }
 }
 
+/* Shared console palette. Status colors remain readable on their own surfaces. */
+:root {
+    --canvas: #0c1420;
+    --surface: #151f2e;
+    --surface-muted: #1c2a3d;
+    --border: #3d4e65;
+    --ink: #f1f5fb;
+    --muted-ink: #bdcbde;
+    --accent-ink: #a7d5ff;
+    --accent-fill: #a7d5ff;
+    --accent-on: #11273c;
+    --focus: #a7d5ff;
+    --good: #88e2b1;
+    --good-surface: #14392e;
+    --warning: #ffd58c;
+    --warning-surface: #3a2c19;
+    --bad: #ffb5be;
+    --bad-surface: #43242f;
+    --hover: #263955;
+}
+
+@media (prefers-color-scheme: light) {
+    :root {
+        --canvas: #edf2f8;
+        --surface: #ffffff;
+        --surface-muted: #e9f0f8;
+        --border: #a8bacc;
+        --ink: #17273c;
+        --muted-ink: #43566e;
+        --accent-ink: #00518f;
+        --accent-fill: #005a9e;
+        --accent-on: #ffffff;
+        --focus: #00518f;
+        --good: #07522e;
+        --good-surface: #d9f3e5;
+        --warning: #694508;
+        --warning-surface: #fff0d2;
+        --bad: #8d1c30;
+        --bad-surface: #ffeaee;
+        --hover: #dceafa;
+    }
+}
+
+body { padding: clamp(12px, 2.6vw, 32px); background: var(--canvas); color: var(--ink); }
+main { max-width: 1380px; }
+.banner, .summary-card, .remote-card, .panel, .drawer, .drawer-section {
+    background: var(--surface);
+    border-color: var(--border);
+    box-shadow: none;
+    backdrop-filter: none;
+}
+.banner { padding: clamp(18px, 2.5vw, 30px); border-radius: 14px; border-top: 3px solid var(--accent-fill); }
+.banner::after { display: none; }
+h1 { font-size: clamp(1.45rem, 3.2vw, 2rem); letter-spacing: -.025em; }
+h2, h3, h1, .current-status strong, .summary-value, .remote-name { color: var(--ink); }
+.mission-mark { width: 28px; height: 28px; color: var(--accent-ink); }
+.eyebrow { font-size: .7rem; color: var(--accent-ink); letter-spacing: .09em; }
+.mission-footer { margin-top: 8px; }
+.overall-insight { flex: 1; }
+.current-status, .overall-insight, .attention-item, .diagnostic-item,
+.log-message, .inventory-empty, .drawer-inner {
+    background: var(--surface-muted);
+    border-color: var(--border);
+    color: var(--ink);
+    border-radius: 8px;
+}
+.banner-meta, .current-status small, .summary-label, .section-heading, .log-meta,
+.log-summary, .raw-message-label, .activity-time, .activity-remote, .attention-detail,
+.attention-empty, .last-checked, .remote-cell-name small, .storage-cell,
+.drawer-subtitle, .drawer-empty, .drawer-event time, .diagnostic-item span,
+#remote-count, #attention-count, #notice, #freshness { color: var(--muted-ink); }
+.insight-title, .attention-state, .log-summary-label, .drawer-section h3 { color: var(--accent-ink); }
+.state-value, .storage-cell strong, .diagnostic-item strong, .drawer-event strong,
+.drawer-event p, .activity-message, .backend-badge, .backend-badge.neutral { color: var(--ink); }
+.summary { gap: 10px; margin: 14px 0; }
+.summary-card { padding: 13px 16px; border-radius: 10px; }
+.summary-value { font-size: clamp(1.25rem, 2.4vw, 1.7rem); }
+.summary-value.good, .problem-healthy, #notice[data-kind="success"] { color: var(--good); }
+.summary-value.bad, .problem-critical, #notice[data-kind="error"] { color: var(--bad); }
+.controls {
+    margin: 12px 0 0;
+    padding: 8px;
+    gap: 8px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+}
+button, input, select, textarea, .remote-search input {
+    background: var(--surface-muted);
+    border-color: var(--border);
+    color: var(--ink);
+}
+button { border-radius: 7px; }
+button.primary, button.primary:hover:not(:disabled) {
+    background: var(--accent-fill);
+    color: var(--accent-on);
+    border-color: var(--accent-fill);
+}
+button.primary:hover:not(:disabled) { text-decoration: underline; }
+button.new-remote { background: var(--surface-muted); color: var(--accent-ink); }
+button:not(.primary):hover:not(:disabled), .remote-row:hover { background: var(--hover); }
+.remote-search input::placeholder { color: var(--muted-ink); opacity: 1; }
+button:focus-visible, input:focus-visible, .remote-row:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+}
+.panel { padding: clamp(12px, 2vw, 22px); border-radius: 12px; }
+.inventory-panel { margin-bottom: 14px; }
+.inventory-panel > .section-heading, .attention-panel > .section-heading { margin-bottom: 12px; }
+.remote-table { border-color: var(--border); }
+.remote-table th { background: var(--surface-muted); color: var(--ink); }
+.remote-table td { border-color: var(--border); }
+.remote-table td::before { color: var(--muted-ink); }
+.backend-badge { border-color: var(--border); background: var(--surface-muted); }
+.health-gauge { color: var(--ink); background: conic-gradient(var(--good) 0deg var(--health-angle), var(--border) var(--health-angle) 360deg); }
+.health-gauge::before { background: var(--surface-muted); }
+.storage-track { background: var(--border); }
+.state-value.good .state-dot, .current-status[data-state="healthy"] .status-light { background: var(--good); }
+.state-value.warn .state-dot, .current-status[data-state="warning"] .status-light { background: var(--warning); }
+.state-value.bad .state-dot, .current-status[data-state="issue"] .status-light { background: var(--bad); }
+.attention-item.warning { border-left-color: var(--warning); }
+.attention-item.critical { border-left-color: var(--bad); }
+.attention-item.information { border-left-color: var(--accent-ink); }
+.last-checked.stale, .snapshot-banner, .log-severity.warning, .status.warning { color: var(--warning); }
+.snapshot-banner, .log-severity.warning, .status.warning { background: var(--warning-surface); }
+.log-severity.critical, .status.issue { color: var(--bad); background: var(--bad-surface); }
+.log-severity.information { color: var(--accent-ink); background: var(--surface-muted); }
+.status.healthy { color: var(--good); background: var(--good-surface); }
 @media (forced-colors: active) {
     :root, body {
         color-scheme: light dark;
@@ -640,7 +768,7 @@ h2 { margin: 0; font-size: 1.2rem; }
         color: CanvasText;
     }
 
-    .banner, .summary-card, .remote-card, .panel, .drawer, .drawer-section,
+    .banner, .summary-card, .remote-card, .panel, .drawer, .drawer-section, .controls,
     .current-status, .header-health, .overall-insight, .insight, .inventory-empty, .empty {
         border: 1px solid CanvasText;
         background: Canvas;
@@ -698,17 +826,18 @@ h2 { margin: 0; font-size: 1.2rem; }
         </div>
         <div id="notice" role="status" aria-live="polite">Connecting to the local control service...</div>
         <div class="mission-footer">
-            <div class="header-health">
-                <span id="header-health-label">Cloud Health</span>
-                <strong id="header-health">-</strong>
-                <small id="cloud-count">Loading configured remotes...</small>
-            </div>
             <div class="insight overall-insight" aria-live="polite">
-                <span class="insight-mark" aria-hidden="true">&#10022;</span>
                 <p><span class="insight-title">Overall Insight</span><br><span id="insight">Waiting for the first health check.</span></p>
             </div>
         </div>
     </header>
+
+    <nav class="controls" aria-label="Control actions">
+        <button class="primary" id="health-button" type="button">Run health check</button>
+        <button id="restart-button" type="button">Restart mounts</button>
+        <button id="oauth-button" type="button">Open OAuth recovery</button>
+        <button class="new-remote" id="new-remote-button" type="button">+ New Remote</button>
+    </nav>
 
     <section class="summary" aria-label="Cloud health summary">
         <div class="summary-card">
@@ -744,14 +873,8 @@ h2 { margin: 0; font-size: 1.2rem; }
         </div>
     </section>
 
-    <nav class="controls" aria-label="Control actions">
-        <button class="primary" id="health-button" type="button">Run health check</button>
-        <button id="restart-button" type="button">Restart mounts</button>
-        <button id="oauth-button" type="button">Open OAuth recovery</button>
-        <button class="new-remote" id="new-remote-button" type="button">+ New Remote</button>
-    </nav>
 
-    <section aria-labelledby="remotes-heading">
+    <section class="panel inventory-panel" aria-labelledby="remotes-heading">
         <div class="section-heading">
             <h2 id="remotes-heading">Remote inventory</h2>
             <label class="remote-search">
@@ -1765,7 +1888,6 @@ function updateCachedLabels(cached, checkedAt = currentStatus?.checkedAt) {
     document.getElementById("issues-label").textContent = `Issues${suffix}`;
     document.getElementById("total-label").textContent = `Total remotes${suffix}`;
     document.getElementById("health-score-label").textContent = `Cloud health score${suffix}`;
-    document.getElementById("header-health-label").textContent = cached ? "Cloud Health · Last known" : "Cloud Health";
     document.getElementById("attention-heading").textContent =
         cached ? "Needs attention (last-known results)" : "Needs attention";
     document.getElementById("last-check").textContent = cached
@@ -1834,8 +1956,6 @@ async function loadStatus() {
         issuesElement.className = `summary-value ${issues ? "bad" : "good"}`;
         document.getElementById("total").textContent = data.remotes.length;
         document.getElementById("health-score").textContent = data.healthScore || `${healthy}/${data.remotes.length} Online`;
-        document.getElementById("header-health").textContent = data.healthScore || `${healthy}/${data.remotes.length} Online`;
-        document.getElementById("cloud-count").textContent = `${data.remotes.length} clouds monitored`;
         document.getElementById("health-percent").textContent = hasPercentage
             ? `${percentage.toFixed(percentage % 1 ? 1 : 0)}%`
             : unchecked ? "—" : `${percentage.toFixed(percentage % 1 ? 1 : 0)}%`;

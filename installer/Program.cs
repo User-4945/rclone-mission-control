@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.IO.Compression;
 using System.Reflection;
+using System.Security.Cryptography;
 
 internal static class Program
 {
@@ -13,6 +14,11 @@ internal static class Program
             using var package = Assembly.GetExecutingAssembly()
                 .GetManifestResourceStream("MissionControlPackage.zip")
                 ?? throw new InvalidOperationException("The embedded setup package is missing.");
+            if (args is ["--verify-package", var expectedHash])
+            {
+                var actualHash = Convert.ToHexString(SHA256.HashData(package));
+                return string.Equals(actualHash, expectedHash, StringComparison.OrdinalIgnoreCase) ? 0 : 1;
+            }
             using var archive = new ZipArchive(package);
             archive.ExtractToDirectory(root);
             var start = new ProcessStartInfo
@@ -45,7 +51,7 @@ internal static class Program
         }
         catch (Exception error)
         {
-            if (args is not ["--smoke-test"])
+            if (args is not ["--smoke-test"] and not ["--verify-package", _])
                 MessageBox.Show(error.Message, "Rclone Mission Control Setup",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             return 1;

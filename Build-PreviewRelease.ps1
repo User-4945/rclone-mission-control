@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string]$OutputPath = (Join-Path $PSScriptRoot "dist\Rclone-Mission-Control-v0.1.2-beta.zip"),
+    [string]$OutputPath = (Join-Path $PSScriptRoot "dist\Rclone-Mission-Control-v0.1.4-alpha.zip"),
 
     [string]$DotNetPath = "dotnet.exe"
 )
@@ -76,6 +76,7 @@ $allowList = @(
     "start-api.ps1",
     "docs\release-notes-v0.1.0-preview.md",
     "docs\release-notes-v0.1.2-beta.md",
+    "docs\release-notes-v0.1.4-alpha.md",
     "docs\screenshots\desktop-light.png",
     "docs\screenshots\desktop-dark.png",
     "docs\roadmap.md",
@@ -122,12 +123,16 @@ try {
         "status.json",
         "notification-state.json",
         "recovery-state.json",
-        "rclone.conf"
+        "rclone.conf",
+        "rclone.exe"
     )
     $stagedFiles = @(Get-ChildItem -LiteralPath $stageRoot -Recurse -File)
     $unexpectedRuntimeFiles = @($stagedFiles | Where-Object {
         $_.Name -in $runtimeFileNames -or $_.Extension -in @(".log", ".lock", ".token", ".credentials", ".pfx", ".pem", ".key")
     })
+    if (@($stagedFiles | Where-Object { $_.Extension -eq ".exe" -and $_.Name -ne "MissionControl.Desktop.exe" }).Count -gt 0) {
+        throw "Release staging contains an executable outside the Mission Control desktop app."
+    }
     if ($unexpectedRuntimeFiles.Count -gt 0) {
         throw "Release staging contains runtime or credential files: $($unexpectedRuntimeFiles.FullName -join ', ')"
     }
@@ -157,6 +162,10 @@ try {
         })
         if ($forbiddenEntries.Count -gt 0) {
             throw "Release archive contains forbidden files: $($forbiddenEntries -join ', ')"
+        }
+        $unexpectedEntries = @($archiveNames | Where-Object { $_ -notin $allowList })
+        if ($unexpectedEntries.Count -gt 0) {
+            throw "Release archive contains entries outside the allowlist: $($unexpectedEntries -join ', ')"
         }
         foreach ($relativePath in $allowList) {
             if ($relativePath -notin $archiveNames) {
