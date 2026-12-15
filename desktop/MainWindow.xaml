@@ -187,8 +187,18 @@
                     <Grid x:Name="SettingsPanel" Visibility="Collapsed" Background="{DynamicResource WindowBackground}">
                         <StackPanel MaxWidth="720" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="32">
                             <TextBlock Text="Settings" FontSize="26" FontWeight="SemiBold" Margin="0,0,0,8"/>
-                            <TextBlock Text="Mission Control follows Windows appearance and keeps its API on this computer only."
+                            <TextBlock Text="Choose your appearance. Mission Control keeps its API on this computer only."
                                        Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,0,0,22"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,18">
+                                <TextBlock Text="Appearance" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                <ComboBox x:Name="AppearanceSelector" MinWidth="140"
+                                          AutomationProperties.Name="Appearance"
+                                          SelectionChanged="AppearanceSelector_SelectionChanged">
+                                    <ComboBoxItem Content="System"/>
+                                    <ComboBoxItem Content="Light"/>
+                                    <ComboBoxItem Content="Dark"/>
+                                </ComboBox>
+                            </StackPanel>
                             <Border Background="{DynamicResource SurfaceBackground}" BorderBrush="{DynamicResource SurfaceBorder}"
                                     BorderThickness="1" CornerRadius="8" Padding="18" Margin="0,0,0,14">
                                 <StackPanel>

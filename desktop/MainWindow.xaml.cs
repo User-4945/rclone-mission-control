@@ -1,4 +1,4 @@
-﻿using Microsoft.Win32;
+using Microsoft.Win32;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
 using System.Diagnostics;
@@ -18,6 +18,7 @@ public partial class MainWindow : Window
     private Uri DashboardUri => new($"http://localhost:{App.ApiPort}/");
     private bool _initializationRunning;
     private bool _webViewReady;
+    private const string PreferencesKey = @"Software\RcloneMissionControl";
 
     public MainWindow()
     {
@@ -31,6 +32,15 @@ public partial class MainWindow : Window
                 "RcloneMissionControl",
                 "WebView2")
         };
+        using (var preferences = Registry.CurrentUser.OpenSubKey(PreferencesKey))
+        {
+            AppearanceSelector.SelectedIndex = preferences?.GetValue("Appearance") switch
+            {
+                "Light" => 1,
+                "Dark" => 2,
+                _ => 0
+            };
+        }
         ApplySystemTheme();
         SystemEvents.UserPreferenceChanged += SystemEvents_UserPreferenceChanged;
         Loaded += (_, _) => OverviewNavigation.Focus();
@@ -53,6 +63,19 @@ public partial class MainWindow : Window
 
     private void ApplySystemTheme()
     {
+        var appearance = (AppearanceSelector.SelectedItem as ComboBoxItem)?.Content as string;
+        if (DashboardView.CoreWebView2 is { } core)
+        {
+            core.Profile.PreferredColorScheme = SystemParameters.HighContrast
+                ? CoreWebView2PreferredColorScheme.Auto
+                : appearance switch
+                {
+                    "Light" => CoreWebView2PreferredColorScheme.Light,
+                    "Dark" => CoreWebView2PreferredColorScheme.Dark,
+                    _ => CoreWebView2PreferredColorScheme.Auto
+                };
+        }
+
         var resources = Application.Current.Resources;
         if (SystemParameters.HighContrast)
         {
@@ -68,7 +91,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        var light = IsWindowsLightTheme();
+        var light = appearance == "Light" || (appearance != "Dark" && IsWindowsLightTheme());
         resources["WindowBackground"] = CreateBrush(light ? "#F3F6FB" : "#0C1424");
         resources["NavigationBackground"] = CreateBrush(light ? "#E9EEF5" : "#101A2B");
         resources["SurfaceBackground"] = CreateBrush(light ? "#FFFFFF" : "#172338");
@@ -78,6 +101,18 @@ public partial class MainWindow : Window
         resources["Accent"] = CreateBrush(light ? "#0067C0" : "#63B8F2");
         resources["NavigationHover"] = CreateBrush(light ? "#DDE6F1" : "#21334D");
         resources["NavigationSelected"] = CreateBrush(light ? "#D6E8FA" : "#1C3954");
+    }
+
+    private void AppearanceSelector_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded || AppearanceSelector.SelectedItem is not ComboBoxItem { Content: string appearance })
+        {
+            return;
+        }
+
+        using var preferences = Registry.CurrentUser.CreateSubKey(PreferencesKey);
+        preferences.SetValue("Appearance", appearance);
+        ApplySystemTheme();
     }
 
     private static bool IsWindowsLightTheme()
@@ -142,7 +177,7 @@ public partial class MainWindow : Window
     private void ConfigureWebView()
     {
         var core = DashboardView.CoreWebView2;
-        core.Profile.PreferredColorScheme = CoreWebView2PreferredColorScheme.Auto;
+        ApplySystemTheme();
         core.NavigationStarting += (_, args) =>
         {
             if (!IsLocalDashboardUri(args.Uri))

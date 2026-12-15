@@ -584,7 +584,30 @@ h2 { margin: 0; font-size: 1.2rem; }
         color: #172235;
     }
 
-    .insight { color: #27364a; }
+    .insight, .attention-title, .activity-message { color: #27364a; }
+    #attention-count, .attention-detail, .attention-empty, .activity-time,
+    .activity-remote, .log-summary, .raw-message-label, .remote-cell-name small,
+    .storage-cell, .last-checked, .drawer-event time, .drawer-empty, .diagnostic-item span {
+        color: #43536b;
+    }
+    .attention-item, .log-message {
+        background: #edf3fa;
+        border-color: #c4d1e1;
+        color: #27364a;
+    }
+    .attention-state, .log-summary-label { color: #005a9e; }
+    .state-value, .storage-cell strong, .backend-badge, .backend-badge.neutral,
+    .diagnostic-item strong, .drawer-event strong, .drawer-event p { color: #27364a; }
+    .diagnostic-item { background: #edf3fa; }
+    .recovery-status { color: #43536b; }
+    .snapshot-banner, .last-checked.stale, .log-severity.warning { color: #80500b; }
+    .recovery-status[data-state="failed"], .log-severity.critical { color: #a32132; }
+    .recovery-status[data-state="recovered"] { color: #08733f; }
+    .log-severity.information { color: #005a9e; }
+    .attention-item.critical { border-left-color: #a32132; }
+    .attention-item.warning { border-left-color: #8a5408; }
+    .attention-item.information { border-left-color: #386b9a; }
+    .remote-search input::placeholder { color: #526176; opacity: 1; }
     .insight-title { color: #005a9e; }
     .overall-insight { background: rgba(235, 243, 252, .9); }
     .header-health { background: #f5f8fc; }

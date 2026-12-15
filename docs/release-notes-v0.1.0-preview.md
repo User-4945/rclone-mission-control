@@ -1,6 +1,6 @@
 # Rclone Mission Control v0.1.0-preview
 
-**Release state:** draft preview  
+**Release state:** pre-release  
 **Platform:** Windows 10 or later; Windows PowerShell 5.1  
 **Desktop runtime:** .NET 10 Desktop Runtime (x64) and Microsoft Edge WebView2 Evergreen Runtime  
 **Rclone:** CLI-compatible Windows releases; verified locally with Rclone v1.76.1  
@@ -13,7 +13,7 @@
 - Safe reinstall behavior that previews recognized application-file conflicts and preserves the user's Rclone executable, configuration, Mission Control preferences, mount mappings, snapshots, and logs
 - WPF desktop shell with WebView2, radar app icon, resizable window, and Overview/Remotes/Logs/Recovery/Settings navigation
 - Per-user Start menu shortcut that opens the desktop app; shell starts or reuses the localhost PowerShell API
-- System light, dark, and high-contrast styling; compact navigation and Ctrl+1 through Ctrl+5 keyboard navigation
+- Persistent System, Light, and Dark appearance, Windows high contrast, and clearer dashboard text, status, and log colors; compact navigation and Ctrl+1 through Ctrl+5 keyboard navigation
 - External help and OAuth sign-in remain in the default browser; the localhost dashboard remains available for troubleshooting
 - Dynamic `rclone listremotes` discovery with exact remote names and rediscovery after `rclone config`
 - Optional operator-selected drive mappings with duplicate/occupied-letter checks

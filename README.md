@@ -32,7 +32,7 @@ No administrator rights are needed for routine installation or monitoring. The s
 
 ### Desktop shell choice
 
-WinUI 3 was evaluated, but its Windows App SDK deployment/runtime and MSIX-oriented packaging add deployment requirements to this portable side-by-side preview installer. The preview therefore uses WPF with WebView2: it installs as ordinary app files beside `rclone.exe` and keeps the existing PowerShell API and dashboard intact. The shell follows Windows light, dark, and high-contrast settings; external help and OAuth sign-in remain in the default browser.
+WinUI 3 was evaluated, but its Windows App SDK deployment/runtime and MSIX-oriented packaging add deployment requirements to this portable side-by-side preview installer. The preview therefore uses WPF with WebView2: it installs as ordinary app files beside `rclone.exe` and keeps the existing PowerShell API and dashboard intact. Choose System, Light, or Dark under Settings → Appearance. Mission Control remembers the choice and honors Windows high contrast; external help and OAuth sign-in remain in the default browser.
 
 ## Install beside an existing Rclone executable
 
