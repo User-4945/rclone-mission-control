@@ -6,6 +6,24 @@ Rclone Mission Control is a local Windows desktop operations centre for checking
 
 > **Preview release:** `v0.1.0-preview`. This is an early Windows release. Monitoring works without drive mappings or WinFsp. Health checks do not restart mounts or reconnect accounts. Recovery requires an operator action.
 
+## Windows desktop preview
+
+[Download the v0.1.2-beta EXE installer](https://github.com/User-4945/rclone-mission-control/releases/download/v0.1.2-beta/Rclone-Mission-Control-v0.1.2-beta-Setup.exe) · [Optional portable ZIP](https://github.com/User-4945/rclone-mission-control/releases/download/v0.1.2-beta/Rclone-Mission-Control-v0.1.2-beta.zip)
+
+Run the EXE, select the folder containing your existing rclone.exe, then open Rclone Mission Control from the Start menu. The app opens in its own window. For the ZIP, extract it and run MissionControlSetup.bat from the extracted folder.
+
+For upgrades, close the desktop window, run the new installer against the same folder, and leave **Keep saved drive mappings** selected. The installer preserves the existing rclone executable, config, Mission Control settings, drive mappings, logs, and snapshots. Refreshing the remote list discovers new remotes without writing mount preferences. To change drive letters deliberately, clear the preserve option and review the choices before applying.
+
+Use **Settings → Check for updates** to open GitHub releases. Updates are downloaded and applied manually. **Settings → Appearance** offers System, Light, and Dark.
+
+### Desktop screenshots
+
+Screenshots show sample local remotes only.
+
+| Light | Dark |
+| --- | --- |
+| ![Mission Control Light theme with radar icon and sample remotes](docs/screenshots/desktop-light.png) | ![Mission Control Dark theme with radar icon and sample remotes](docs/screenshots/desktop-dark.png) |
+
 ## What it includes
 
 - Dynamic remote discovery using `rclone listremotes`, including names with spaces and Unicode

@@ -585,7 +585,7 @@ h2 { margin: 0; font-size: 1.2rem; }
     }
 
     .insight, .attention-title, .activity-message { color: #27364a; }
-    #attention-count, .attention-detail, .attention-empty, .activity-time,
+    #attention-count, #remote-count, .attention-detail, .attention-empty, .activity-time,
     .activity-remote, .log-summary, .raw-message-label, .remote-cell-name small,
     .storage-cell, .last-checked, .drawer-event time, .drawer-empty, .diagnostic-item span {
         color: #43536b;
@@ -624,7 +624,7 @@ h2 { margin: 0; font-size: 1.2rem; }
         background-color: #fff;
         color: #172235;
     }
-    button:hover { border-color: #0067c0; background-color: #edf5fd; }
+    button:hover:not(:disabled) { border-color: #0067c0; background-color: #edf5fd; }
     button:focus-visible, input:focus-visible, select:focus-visible {
         outline-color: #005a9e;
     }

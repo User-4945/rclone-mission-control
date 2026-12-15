@@ -212,6 +212,8 @@
                                 <Button x:Name="OpenBrowserButton" Content="Open dashboard in browser"
                                         Style="{StaticResource ShellButtonStyle}" Margin="0,0,10,10"
                                         Click="OpenBrowser_Click"/>
+                                <Button Content="Check for updates" Style="{StaticResource ShellButtonStyle}"
+                                        Margin="0,0,10,10" Click="OpenUpdates_Click"/>
                                 <Button Content="Open diagnostics" Style="{StaticResource ShellButtonStyle}"
                                         Margin="0,0,10,10" Click="OpenDiagnostics_Click"/>
                                 <Button Content="Open local logs" Style="{StaticResource ShellButtonStyle}"

@@ -49,6 +49,7 @@ $appFiles = @(
     "start-api-hidden.vbs",
     "start-api.ps1",
     "docs\release-notes-v0.1.0-preview.md",
+    "docs\release-notes-v0.1.2-beta.md",
     "docs\roadmap.md",
     "docs\screenshots\overview.png",
     "docs\screenshots\incident-drawer.png",
@@ -100,6 +101,12 @@ if (-not $Force) {
     }
 }
 
+$desktopPath = Join-Path $targetRoot "MissionControl.Desktop.exe"
+$runningDesktop = Get-Process -Name MissionControl.Desktop -ErrorAction SilentlyContinue |
+    Where-Object { $_.Path -eq $desktopPath }
+if ($runningDesktop) {
+    throw "Close Rclone Mission Control, then retry setup. No application files were changed."
+}
 foreach ($relativePath in $appFiles) {
     $destination = Join-Path $targetRoot $relativePath
     $destinationDirectory = Split-Path -Parent $destination

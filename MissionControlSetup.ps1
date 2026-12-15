@@ -14,7 +14,9 @@ param(
 
     [string]$StartMenuProgramsPath,
 
-    [switch]$CreateStartMenuShortcut
+    [switch]$CreateStartMenuShortcut,
+
+    [switch]$KeepSavedMappings
 )
 
 Set-StrictMode -Version Latest
@@ -263,6 +265,7 @@ function Invoke-MissionControlSetupApply {
         [Parameter(Mandatory)][string[]]$DisplayedRemoteNames,
         [Parameter(Mandatory)][object]$Selections,
         [bool]$CreateShortcut,
+        [switch]$PreserveMappings,
         [string]$ProgramsPath
     )
 
@@ -285,99 +288,105 @@ function Invoke-MissionControlSetupApply {
         throw "The remote inventory changed. Refresh remotes and review the drive choices before applying."
     }
 
-    $selectionMap = Get-SetupSelectionMap -Selections $Selections
-    if ($selectionMap.Count -ne $currentNames.Count) {
-        throw "Drive choices do not match the current remote inventory."
+    if ($PreserveMappings) {
+        $mountCount = @((Read-MissionControlMountConfiguration -InstallPath $root).Mappings).Count
     }
-    foreach ($name in $currentNames) {
-        if (-not $selectionMap.ContainsKey($name)) {
-            throw "No drive choice was provided for remote '$name'."
+    else {
+        $selectionMap = Get-SetupSelectionMap -Selections $Selections
+        if ($selectionMap.Count -ne $currentNames.Count) {
+            throw "Drive choices do not match the current remote inventory."
         }
-    }
-    foreach ($name in @($selectionMap.Keys)) {
-        if ($name -cnotin $currentNames) {
-            throw "The selected remote '$name' is no longer configured."
-        }
-    }
-
-    $mountConfiguration = Read-MissionControlMountConfiguration -InstallPath $root
-    $existingByRemote = [System.Collections.Generic.Dictionary[string, object]]::new(
-        [System.StringComparer]::Ordinal
-    )
-    foreach ($mapping in $mountConfiguration.Mappings) {
-        $name = [string](Get-ObjectPropertyValue -InputObject $mapping -Name "remote")
-        $drive = ([string](Get-ObjectPropertyValue -InputObject $mapping -Name "drive")).Trim()
-        $existingByRemote.Add($name, [pscustomobject]@{
-            Mapping = $mapping
-            Drive = $drive.TrimEnd(":").ToUpperInvariant() + ":"
-        })
-    }
-
-    $remoteSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
-    foreach ($name in $currentNames) {
-        [void]$remoteSet.Add($name)
-    }
-    $claimedDrives = [System.Collections.Generic.Dictionary[string, string]]::new(
-        [System.StringComparer]::OrdinalIgnoreCase
-    )
-    foreach ($mapping in $mountConfiguration.Mappings) {
-        $name = [string](Get-ObjectPropertyValue -InputObject $mapping -Name "remote")
-        if ($remoteSet.Contains($name)) {
-            continue
-        }
-        $drive = ([string](Get-ObjectPropertyValue -InputObject $mapping -Name "drive")).Trim()
-        $drive = $drive.TrimEnd(":").ToUpperInvariant() + ":"
-        $claimedDrives.Add($drive, $name)
-    }
-
-    $updatedMappings = [System.Collections.Generic.List[object]]::new()
-    foreach ($mapping in $mountConfiguration.Mappings) {
-        $name = [string](Get-ObjectPropertyValue -InputObject $mapping -Name "remote")
-        if (-not $remoteSet.Contains($name)) {
-            $updatedMappings.Add($mapping)
-        }
-    }
-
-    foreach ($name in $currentNames) {
-        $requestedDrive = ([string]$selectionMap[$name]).Trim()
-        if ([string]::IsNullOrWhiteSpace($requestedDrive) -or
-            $requestedDrive -eq "Monitoring only") {
-            continue
-        }
-        if ($requestedDrive -notmatch "^[A-Za-z]:?$") {
-            throw "Remote '$name' has an invalid drive choice: '$requestedDrive'."
-        }
-        $drive = $requestedDrive.TrimEnd(":").ToUpperInvariant() + ":"
-        if ($claimedDrives.ContainsKey($drive)) {
-            throw "Drive $drive is already assigned to '$($claimedDrives[$drive])'."
-        }
-
-        $sameSavedMapping = $existingByRemote.ContainsKey($name) -and
-            $existingByRemote[$name].Drive -eq $drive
-        if ($sameSavedMapping) {
-            Assert-WindowsDriveLetterAvailable -Drive $drive -IgnoreManagedDrive $drive
-        }
-        else {
-            Assert-WindowsDriveLetterAvailable -Drive $drive
-        }
-        $claimedDrives.Add($drive, $name)
-
-        if ($existingByRemote.ContainsKey($name)) {
-            $mappingEntry = ConvertTo-SetupOrderedMap -InputObject $existingByRemote[$name].Mapping
-            $mappingEntry["drive"] = $drive
-        }
-        else {
-            $mappingEntry = [ordered]@{
-                remote = $name
-                drive = $drive
+        foreach ($name in $currentNames) {
+            if (-not $selectionMap.ContainsKey($name)) {
+                throw "No drive choice was provided for remote '$name'."
             }
         }
-        $updatedMappings.Add($mappingEntry)
-    }
+        foreach ($name in @($selectionMap.Keys)) {
+            if ($name -cnotin $currentNames) {
+                throw "The selected remote '$name' is no longer configured."
+            }
+        }
 
-    $newConfiguration = ConvertTo-SetupOrderedMap -InputObject $mountConfiguration.Configuration
-    $newConfiguration["mounts"] = $updatedMappings.ToArray()
-    Write-AtomicJsonFile -Path $mountConfiguration.Path -Value $newConfiguration -Depth 10
+        $mountConfiguration = Read-MissionControlMountConfiguration -InstallPath $root
+        $existingByRemote = [System.Collections.Generic.Dictionary[string, object]]::new(
+            [System.StringComparer]::Ordinal
+        )
+        foreach ($mapping in $mountConfiguration.Mappings) {
+            $name = [string](Get-ObjectPropertyValue -InputObject $mapping -Name "remote")
+            $drive = ([string](Get-ObjectPropertyValue -InputObject $mapping -Name "drive")).Trim()
+            $existingByRemote.Add($name, [pscustomobject]@{
+                Mapping = $mapping
+                Drive = $drive.TrimEnd(":").ToUpperInvariant() + ":"
+            })
+        }
+
+        $remoteSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+        foreach ($name in $currentNames) {
+            [void]$remoteSet.Add($name)
+        }
+        $claimedDrives = [System.Collections.Generic.Dictionary[string, string]]::new(
+            [System.StringComparer]::OrdinalIgnoreCase
+        )
+        foreach ($mapping in $mountConfiguration.Mappings) {
+            $name = [string](Get-ObjectPropertyValue -InputObject $mapping -Name "remote")
+            if ($remoteSet.Contains($name)) {
+                continue
+            }
+            $drive = ([string](Get-ObjectPropertyValue -InputObject $mapping -Name "drive")).Trim()
+            $drive = $drive.TrimEnd(":").ToUpperInvariant() + ":"
+            $claimedDrives.Add($drive, $name)
+        }
+
+        $updatedMappings = [System.Collections.Generic.List[object]]::new()
+        foreach ($mapping in $mountConfiguration.Mappings) {
+            $name = [string](Get-ObjectPropertyValue -InputObject $mapping -Name "remote")
+            if (-not $remoteSet.Contains($name)) {
+                $updatedMappings.Add($mapping)
+            }
+        }
+
+        foreach ($name in $currentNames) {
+            $requestedDrive = ([string]$selectionMap[$name]).Trim()
+            if ([string]::IsNullOrWhiteSpace($requestedDrive) -or
+                $requestedDrive -eq "Monitoring only") {
+                continue
+            }
+            if ($requestedDrive -notmatch "^[A-Za-z]:?$") {
+                throw "Remote '$name' has an invalid drive choice: '$requestedDrive'."
+            }
+            $drive = $requestedDrive.TrimEnd(":").ToUpperInvariant() + ":"
+            if ($claimedDrives.ContainsKey($drive)) {
+                throw "Drive $drive is already assigned to '$($claimedDrives[$drive])'."
+            }
+
+            $sameSavedMapping = $existingByRemote.ContainsKey($name) -and
+                $existingByRemote[$name].Drive -eq $drive
+            if ($sameSavedMapping) {
+                Assert-WindowsDriveLetterAvailable -Drive $drive -IgnoreManagedDrive $drive
+            }
+            else {
+                Assert-WindowsDriveLetterAvailable -Drive $drive
+            }
+            $claimedDrives.Add($drive, $name)
+
+            if ($existingByRemote.ContainsKey($name)) {
+                $mappingEntry = ConvertTo-SetupOrderedMap -InputObject $existingByRemote[$name].Mapping
+                $mappingEntry["drive"] = $drive
+            }
+            else {
+                $mappingEntry = [ordered]@{
+                    remote = $name
+                    drive = $drive
+                }
+            }
+            $updatedMappings.Add($mappingEntry)
+        }
+
+        $newConfiguration = ConvertTo-SetupOrderedMap -InputObject $mountConfiguration.Configuration
+        $newConfiguration["mounts"] = $updatedMappings.ToArray()
+        Write-AtomicJsonFile -Path $mountConfiguration.Path -Value $newConfiguration -Depth 10
+        $mountCount = $updatedMappings.Count
+    }
 
     $shortcutPath = $null
     if ($CreateShortcut) {
@@ -414,7 +423,7 @@ function Invoke-MissionControlSetupApply {
         InstallPath = $root
         RcloneExecutable = $rcloneExecutable
         RemoteCount = $currentNames.Count
-        MountCount = $updatedMappings.Count
+        MountCount = $mountCount
         ShortcutPath = $shortcutPath
     }
 }
@@ -432,6 +441,7 @@ if ($Automation) {
         -InstallPath $RcloneInstallPath `
         -DisplayedRemoteNames @($remotes | ForEach-Object { [string]$_.Name }) `
         -Selections $selections `
+        -PreserveMappings:$KeepSavedMappings `
         -CreateShortcut ([bool]$CreateStartMenuShortcut) `
         -ProgramsPath $StartMenuProgramsPath
     $result | Add-Member -NotePropertyName DefaultPreselectedPath `
@@ -585,6 +595,13 @@ $script:ShortcutCheck.Anchor = "Bottom,Left"
 $script:ShortcutCheck.Location = New-Object System.Drawing.Point(26, 604)
 $script:SetupForm.Controls.Add($script:ShortcutCheck)
 
+$preserveMappings = New-Object System.Windows.Forms.CheckBox
+$preserveMappings.Text = "Keep saved drive mappings (recommended for updates)"
+$preserveMappings.Checked = $true
+$preserveMappings.AutoSize = $true
+$preserveMappings.Anchor = "Bottom,Left"
+$preserveMappings.Location = New-Object System.Drawing.Point(202, 604)
+$script:SetupForm.Controls.Add($preserveMappings)
 $script:ApplyButton = New-Object System.Windows.Forms.Button
 $script:ApplyButton.Name = "InstallAndApply"
 $script:ApplyButton.Text = "Install and save preferences"
@@ -875,7 +892,8 @@ $script:ApplyButton.Add_Click({
             -InstallPath $script:CurrentInstallPath `
             -DisplayedRemoteNames $displayedNames `
             -Selections $choices `
-            -CreateShortcut $script:ShortcutCheck.Checked
+            -CreateShortcut $script:ShortcutCheck.Checked `
+            -PreserveMappings:$preserveMappings.Checked
         $shortcutMessage = if ($result.ShortcutPath) {
             "Start menu shortcut: $($result.ShortcutPath)"
         }

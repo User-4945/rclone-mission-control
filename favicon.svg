@@ -4,11 +4,13 @@
     .ring, .axis { stroke: #a9bddb; }
     .sweep { fill: #338ed5; }
     .return { fill: #5ce5aa; }
+    .center { fill: #ffffff; }
     @media (prefers-color-scheme: light) {
       .background { fill: #eef4fc; }
       .ring, .axis { stroke: #405774; }
       .sweep { fill: #6bb6ee; }
       .return { fill: #168859; }
+      .center { fill: #405774; }
     }
   </style>
   <rect class="background" x="1" y="1" width="30" height="30" rx="8"/>
@@ -16,5 +18,5 @@
   <path class="sweep" d="M16 16V5a11 11 0 0 1 9.5 5.5z" opacity=".8"/>
   <path class="axis" d="M16 16 24 11M5 16h22M16 5v22" fill="none" stroke-width="1" opacity=".65"/>
   <circle class="return" cx="24" cy="11" r="2.1"/>
-  <circle cx="16" cy="16" r="1.6" fill="#ffffff"/>
+  <circle class="center" cx="16" cy="16" r="1.6"/>
 </svg>

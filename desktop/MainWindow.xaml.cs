@@ -337,6 +337,8 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
 
+    private void OpenUpdates_Click(object sender, RoutedEventArgs e) =>
+        OpenExternalUri("https://github.com/User-4945/rclone-mission-control/releases");
     private void OpenDiagnostics_Click(object sender, RoutedEventArgs e) =>
         OpenExternalUri(new Uri(DashboardUri, "diagnostics").AbsoluteUri);
 

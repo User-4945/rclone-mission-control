@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string]$OutputPath = (Join-Path $PSScriptRoot "dist\Rclone-Mission-Control-v0.1.0-preview.zip"),
+    [string]$OutputPath = (Join-Path $PSScriptRoot "dist\Rclone-Mission-Control-v0.1.2-beta.zip"),
 
     [string]$DotNetPath = "dotnet.exe"
 )
@@ -39,6 +39,7 @@ Copy-Item -LiteralPath $desktopExecutable `
 $allowList = @(
     ".gitignore",
     "Build-PreviewRelease.ps1",
+    "Build-Installer.ps1",
     "check-rclone.ps1",
     "dashboard.html",
     "favicon.svg",
@@ -50,6 +51,8 @@ $allowList = @(
     "desktop\MainWindow.xaml",
     "desktop\MainWindow.xaml.cs",
     "Install-MissionControl.ps1",
+    "installer\MissionControl.Setup.csproj",
+    "installer\Program.cs",
     "LICENSE",
     "mission-control.ico",
     "MissionControl.Desktop.exe",
@@ -71,6 +74,9 @@ $allowList = @(
     "start-api-hidden.vbs",
     "start-api.ps1",
     "docs\release-notes-v0.1.0-preview.md",
+    "docs\release-notes-v0.1.2-beta.md",
+    "docs\screenshots\desktop-light.png",
+    "docs\screenshots\desktop-dark.png",
     "docs\roadmap.md",
     "docs\screenshots\overview.png",
     "docs\screenshots\incident-drawer.png",
