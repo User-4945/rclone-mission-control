@@ -88,8 +88,15 @@ internal static class ApiBootstrapper
             throw new TimeoutException("The localhost service did not finish starting within three minutes.");
         }
 
-        var stdout = await stdoutTask;
-        var stderr = await stderrTask;
+        // The API child can inherit the bootstrapper's pipe handles. Its
+        // lifetime must not keep the desktop waiting for end of stream.
+        if (process.ExitCode == 0)
+        {
+            return;
+        }
+
+        var stdout = await ReadDiagnosticsAsync(stdoutTask);
+        var stderr = await ReadDiagnosticsAsync(stderrTask);
         if (process.ExitCode != 0)
         {
             var details = string.Join(
@@ -103,6 +110,18 @@ internal static class ApiBootstrapper
                 details = $"The API launcher exited with code {process.ExitCode}.";
             }
             throw new InvalidOperationException(Redact(details));
+        }
+    }
+
+    private static async Task<string> ReadDiagnosticsAsync(Task<string> output)
+    {
+        try
+        {
+            return await output.WaitAsync(TimeSpan.FromSeconds(1));
+        }
+        catch (TimeoutException)
+        {
+            return string.Empty;
         }
     }
 
