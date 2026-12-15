@@ -3,6 +3,8 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
 using System.Diagnostics;
 using System.IO;
+using System.Net.Http;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
@@ -18,11 +20,13 @@ public partial class MainWindow : Window
     private Uri DashboardUri => new($"http://localhost:{App.ApiPort}/");
     private bool _initializationRunning;
     private bool _webViewReady;
+    private UpdateChecker.UpdateOffer? _updateOffer;
     private const string PreferencesKey = @"Software\RcloneMissionControl";
 
     public MainWindow()
     {
         InitializeComponent();
+        InstalledVersionLabel.Text = $"Installed version: {UpdateChecker.InstalledVersion}";
         LocalServiceUrl.Text = DashboardUri.AbsoluteUri;
         DiagnosticsLink.NavigateUri = new Uri(DashboardUri, "diagnostics");
         DashboardView.CreationProperties = new CoreWebView2CreationProperties
@@ -34,6 +38,7 @@ public partial class MainWindow : Window
         };
         using (var preferences = Registry.CurrentUser.OpenSubKey(PreferencesKey))
         {
+            IncludePrereleases.IsChecked = preferences?.GetValue("IncludePrereleases") as int? == 1;
             AppearanceSelector.SelectedIndex = preferences?.GetValue("Appearance") switch
             {
                 "Light" => 1,
@@ -251,8 +256,19 @@ public partial class MainWindow : Window
             "Remotes" => "Configured cloud remotes and diagnostics",
             "Logs" => "Rclone events and activity history",
             "Recovery" => "Operator-triggered recovery actions",
+            "About" => "Version, contributors, and updates",
             _ => "Local desktop and service preferences"
         };
+
+        AboutPanel.Visibility = page == "About" ? Visibility.Visible : Visibility.Collapsed;
+        if (page == "About")
+        {
+            DashboardView.Visibility = Visibility.Collapsed;
+            RecoveryPanel.Visibility = Visibility.Collapsed;
+            SettingsPanel.Visibility = Visibility.Collapsed;
+            CheckUpdatesButton.Focus();
+            return;
+        }
 
         if (page == "Settings")
         {
@@ -294,6 +310,7 @@ public partial class MainWindow : Window
         LogsLabel.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
         RecoveryLabel.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
         SettingsLabel.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+        AboutLabel.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
@@ -310,6 +327,7 @@ public partial class MainWindow : Window
             Key.D3 or Key.NumPad3 => LogsNavigation,
             Key.D4 or Key.NumPad4 => RecoveryNavigation,
             Key.D5 or Key.NumPad5 => SettingsNavigation,
+            Key.D6 or Key.NumPad6 => AboutNavigation,
             _ => null
         };
         if (target is not null)
@@ -337,8 +355,82 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
 
-    private void OpenUpdates_Click(object sender, RoutedEventArgs e) =>
-        OpenExternalUri("https://github.com/User-4945/rclone-mission-control/releases");
+    private void OpenAboutUpdates_Click(object sender, RoutedEventArgs e)
+    {
+        AboutNavigation.IsChecked = true;
+        CheckUpdates_Click(sender, e);
+    }
+
+    private void UpdatePreference_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded)
+            return;
+
+        try
+        {
+            using var preferences = Registry.CurrentUser.CreateSubKey(PreferencesKey);
+            preferences.SetValue("IncludePrereleases", IncludePrereleases.IsChecked == true ? 1 : 0);
+            ResetUpdateOffer("Preference saved. Check again to see eligible downloads.");
+        }
+        catch (Exception error) when (error is UnauthorizedAccessException or System.Security.SecurityException or IOException)
+        {
+            ResetUpdateOffer("Windows could not save your preference. Your selection applies for this session.");
+        }
+    }
+
+    private void ResetUpdateOffer(string message)
+    {
+        _updateOffer = null;
+        DownloadUpdateButton.Visibility = Visibility.Collapsed;
+        UpdateStatus.Text = message;
+    }
+
+    private async void CheckUpdates_Click(object sender, RoutedEventArgs e)
+    {
+        if (!CheckUpdatesButton.IsEnabled)
+            return;
+
+        var includePrereleases = IncludePrereleases.IsChecked == true;
+        CheckUpdatesButton.IsEnabled = false;
+        IncludePrereleases.IsEnabled = false;
+        ResetUpdateOffer("Checking GitHub for a Windows installer…");
+        try
+        {
+            var latest = await UpdateChecker.CheckAsync(includePrereleases);
+            if (latest is null)
+            {
+                UpdateStatus.Text = includePrereleases
+                    ? "GitHub has no published Windows EXE installer."
+                    : "There is no stable Windows EXE installer yet. Enable pre-release downloads to check beta builds.";
+            }
+            else if (UpdateChecker.CompareVersions(latest.Tag, UpdateChecker.InstalledVersion) <= 0)
+            {
+                UpdateStatus.Text = $"No newer installer found. Latest eligible version: {latest.Tag}.";
+            }
+            else
+            {
+                _updateOffer = latest;
+                DownloadUpdateButton.Content = $"Download {latest.Tag} installer";
+                DownloadUpdateButton.Visibility = Visibility.Visible;
+                UpdateStatus.Text = $"Update available: {latest.Tag}. Close Mission Control before running the installer.";
+            }
+        }
+        catch (Exception error) when (error is HttpRequestException or OperationCanceledException or JsonException or FormatException)
+        {
+            UpdateStatus.Text = "Could not check GitHub for updates. Check your internet connection and try again.";
+        }
+        finally
+        {
+            CheckUpdatesButton.IsEnabled = true;
+            IncludePrereleases.IsEnabled = true;
+        }
+    }
+
+    private void DownloadUpdate_Click(object sender, RoutedEventArgs e)
+    {
+        if (_updateOffer is { } offer)
+            OpenExternalUri(offer.DownloadUrl);
+    }
     private void OpenDiagnostics_Click(object sender, RoutedEventArgs e) =>
         OpenExternalUri(new Uri(DashboardUri, "diagnostics").AbsoluteUri);
 

@@ -14,7 +14,7 @@ Run the EXE, select the folder containing your existing rclone.exe, then open Rc
 
 For upgrades, close the desktop window, run the new installer against the same folder, and leave **Keep saved drive mappings** selected. The installer preserves the existing rclone executable, config, Mission Control settings, drive mappings, logs, and snapshots. Refreshing the remote list discovers new remotes without writing mount preferences. To change drive letters deliberately, clear the preserve option and review the choices before applying.
 
-Use **Settings → Check for updates** to open GitHub releases. Updates are downloaded and applied manually. **Settings → Appearance** offers System, Light, and Dark.
+Use **About → Check for updates** to find the newest eligible Windows EXE installer. Enable **Include pre-release downloads** to check for beta builds. The About page shows the installed version and links to the project contributors. Download and run the installer manually. **Settings → Appearance** offers System, Light, and Dark.
 
 ### Desktop screenshots
 

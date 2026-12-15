@@ -148,6 +148,14 @@
                                 <TextBlock x:Name="RecoveryLabel" Text="Recovery" VerticalAlignment="Center"/>
                             </StackPanel>
                         </RadioButton>
+                        <RadioButton x:Name="AboutNavigation" GroupName="MainNavigation" Tag="About"
+                                     Style="{StaticResource NavigationItemStyle}"
+                                     AutomationProperties.Name="About" ToolTip="About" Checked="Navigation_Checked">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="ⓘ" Width="24" FontSize="16" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="AboutLabel" Text="About" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </RadioButton>
                     </StackPanel>
 
                     <RadioButton x:Name="SettingsNavigation" Grid.Row="2" GroupName="MainNavigation" Tag="Settings"
@@ -213,7 +221,7 @@
                                         Style="{StaticResource ShellButtonStyle}" Margin="0,0,10,10"
                                         Click="OpenBrowser_Click"/>
                                 <Button Content="Check for updates" Style="{StaticResource ShellButtonStyle}"
-                                        Margin="0,0,10,10" Click="OpenUpdates_Click"/>
+                                        Margin="0,0,10,10" Click="OpenAboutUpdates_Click"/>
                                 <Button Content="Open diagnostics" Style="{StaticResource ShellButtonStyle}"
                                         Margin="0,0,10,10" Click="OpenDiagnostics_Click"/>
                                 <Button Content="Open local logs" Style="{StaticResource ShellButtonStyle}"
@@ -223,6 +231,45 @@
                                        Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,8,0,0"/>
                         </StackPanel>
                     </Grid>
+                    <ScrollViewer x:Name="AboutPanel" Visibility="Collapsed" VerticalScrollBarVisibility="Auto"
+                                  Background="{DynamicResource WindowBackground}">
+                        <StackPanel MaxWidth="720" HorizontalAlignment="Left" Margin="32">
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                <Image Width="40" Height="40"
+                                       Source="pack://application:,,,/MissionControl.Desktop;component/mission-control.ico"/>
+                                <StackPanel Margin="12,0,0,0">
+                                    <TextBlock Text="Rclone Mission Control" FontSize="24" FontWeight="SemiBold"/>
+                                    <TextBlock x:Name="InstalledVersionLabel" Foreground="{DynamicResource TextSecondary}"/>
+                                </StackPanel>
+                            </StackPanel>
+                            <TextBlock Text="A Windows desktop dashboard for rclone monitoring, diagnostics, and recovery."
+                                       TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,20"/>
+                            <TextBlock Text="Developers" FontSize="16" FontWeight="SemiBold"/>
+                            <TextBlock Text="Maintained by User-4945 and the Rclone Mission Control contributors."
+                                       TextWrapping="Wrap" Margin="0,5,0,4"/>
+                            <TextBlock Margin="0,0,0,24">
+                                <Hyperlink NavigateUri="https://github.com/User-4945/rclone-mission-control/graphs/contributors"
+                                           Foreground="{DynamicResource Accent}"
+                                           RequestNavigate="DiagnosticsLink_RequestNavigate">View contributors on GitHub</Hyperlink>
+                            </TextBlock>
+                            <TextBlock Text="Updates" FontSize="16" FontWeight="SemiBold"/>
+                            <CheckBox x:Name="IncludePrereleases" Content="Include pre-release downloads"
+                                      Foreground="{DynamicResource TextPrimary}" Margin="0,8,0,8"
+                                      Checked="UpdatePreference_Changed" Unchecked="UpdatePreference_Changed"/>
+                            <TextBlock Text="Checks GitHub for Windows installers. Downloads and installation are manual."
+                                       TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,12"/>
+                            <WrapPanel>
+                                <Button x:Name="CheckUpdatesButton" Content="Check for updates"
+                                        Style="{StaticResource ShellButtonStyle}" Margin="0,0,8,8" Click="CheckUpdates_Click"/>
+                                <Button x:Name="DownloadUpdateButton" Content="Download installer"
+                                        Visibility="Collapsed" Style="{StaticResource ShellButtonStyle}"
+                                        Margin="0,0,0,8" Click="DownloadUpdate_Click"/>
+                            </WrapPanel>
+                            <TextBlock x:Name="UpdateStatus" Text="Updates have not been checked."
+                                       TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}"
+                                       AutomationProperties.LiveSetting="Polite"/>
+                        </StackPanel>
+                    </ScrollViewer>
                     <Grid x:Name="RecoveryPanel" Visibility="Collapsed" Background="{DynamicResource WindowBackground}">
                         <StackPanel MaxWidth="720" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="32">
                             <TextBlock Text="Recovery" FontSize="26" FontWeight="SemiBold" Margin="0,0,0,8"/>

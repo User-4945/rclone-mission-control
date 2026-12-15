@@ -50,6 +50,7 @@ $allowList = @(
     "desktop\MissionControl.Desktop.csproj",
     "desktop\MainWindow.xaml",
     "desktop\MainWindow.xaml.cs",
+    "desktop\UpdateChecker.cs",
     "Install-MissionControl.ps1",
     "installer\MissionControl.Setup.csproj",
     "installer\Program.cs",
