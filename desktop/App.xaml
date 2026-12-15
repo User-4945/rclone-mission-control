@@ -1,0 +1,18 @@
+﻿<Application x:Class="MissionControl.Desktop.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             StartupUri="MainWindow.xaml">
+    <Application.Resources>
+        <ResourceDictionary>
+            <SolidColorBrush x:Key="WindowBackground" Color="#0C1424"/>
+            <SolidColorBrush x:Key="NavigationBackground" Color="#101A2B"/>
+            <SolidColorBrush x:Key="SurfaceBackground" Color="#172338"/>
+            <SolidColorBrush x:Key="SurfaceBorder" Color="#34445D"/>
+            <SolidColorBrush x:Key="TextPrimary" Color="#EEF3FF"/>
+            <SolidColorBrush x:Key="TextSecondary" Color="#AEBED7"/>
+            <SolidColorBrush x:Key="Accent" Color="#63B8F2"/>
+            <SolidColorBrush x:Key="NavigationHover" Color="#21334D"/>
+            <SolidColorBrush x:Key="NavigationSelected" Color="#1C3954"/>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

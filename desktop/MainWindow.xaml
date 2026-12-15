@@ -1,0 +1,263 @@
+<Window x:Class="MissionControl.Desktop.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+        Title="Rclone Mission Control"
+        Width="1280"
+        Height="860"
+        MinWidth="720"
+        MinHeight="520"
+        Icon="pack://application:,,,/MissionControl.Desktop;component/mission-control.ico"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource WindowBackground}"
+        Foreground="{DynamicResource TextPrimary}"
+        FontFamily="Segoe UI"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        Loaded="Window_Loaded"
+        Closed="Window_Closed"
+        SizeChanged="Window_SizeChanged"
+        PreviewKeyDown="Window_PreviewKeyDown">
+    <Window.Resources>
+        <Style x:Key="NavigationItemStyle" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondary}"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Margin" Value="8,3"/>
+            <Setter Property="Padding" Value="12,10"/>
+            <Setter Property="MinHeight" Value="42"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="ToolTipService.ShowOnDisabled" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Chrome"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="7"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter VerticalAlignment="Center"
+                                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource NavigationHover}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource NavigationSelected}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                                <Setter TargetName="Chrome" Property="BorderThickness" Value="2"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="ShellButtonStyle" TargetType="Button">
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+            <Setter Property="Background" Value="{DynamicResource SurfaceBackground}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource SurfaceBorder}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="12,8"/>
+            <Setter Property="MinHeight" Value="38"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Chrome"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              Margin="{TemplateBinding Padding}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                                <Setter TargetName="Chrome" Property="BorderThickness" Value="2"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.55"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid x:Name="RootGrid">
+        <Grid x:Name="ShellGrid">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="NavigationColumn" Width="224"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0"
+                    Background="{DynamicResource NavigationBackground}"
+                    BorderBrush="{DynamicResource SurfaceBorder}"
+                    BorderThickness="0,0,1,0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <StackPanel Orientation="Horizontal" Margin="16,20,12,22">
+                        <Image Width="32" Height="32" Source="pack://application:,,,/MissionControl.Desktop;component/mission-control.ico"/>
+                        <TextBlock x:Name="BrandLabel" Text="Mission Control" FontSize="15" FontWeight="SemiBold"
+                                   VerticalAlignment="Center" Margin="10,0,0,0"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Row="1">
+                        <RadioButton x:Name="OverviewNavigation" GroupName="MainNavigation" IsChecked="True"
+                                     Tag="Overview" Style="{StaticResource NavigationItemStyle}"
+                                     AutomationProperties.Name="Overview" ToolTip="Overview" Checked="Navigation_Checked">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="◉" Width="24" FontSize="16" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="OverviewLabel" Text="Overview" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton x:Name="RemotesNavigation" GroupName="MainNavigation" Tag="Remotes"
+                                     Style="{StaticResource NavigationItemStyle}"
+                                     AutomationProperties.Name="Remotes" ToolTip="Remotes" Checked="Navigation_Checked">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="▤" Width="24" FontSize="16" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="RemotesLabel" Text="Remotes" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton x:Name="LogsNavigation" GroupName="MainNavigation" Tag="Logs"
+                                     Style="{StaticResource NavigationItemStyle}"
+                                     AutomationProperties.Name="Logs" ToolTip="Logs" Checked="Navigation_Checked">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="≡" Width="24" FontSize="18" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="LogsLabel" Text="Logs" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton x:Name="RecoveryNavigation" GroupName="MainNavigation" Tag="Recovery"
+                                     Style="{StaticResource NavigationItemStyle}"
+                                     AutomationProperties.Name="Recovery" ToolTip="Recovery" Checked="Navigation_Checked">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="↻" Width="24" FontSize="18" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="RecoveryLabel" Text="Recovery" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </RadioButton>
+                    </StackPanel>
+
+                    <RadioButton x:Name="SettingsNavigation" Grid.Row="2" GroupName="MainNavigation" Tag="Settings"
+                                 Style="{StaticResource NavigationItemStyle}" Margin="8,8,8,16"
+                                 AutomationProperties.Name="Settings" ToolTip="Settings" Checked="Navigation_Checked">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="⚙" Width="24" FontSize="16" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="SettingsLabel" Text="Settings" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </RadioButton>
+                </Grid>
+            </Border>
+
+            <Grid Grid.Column="1" Margin="0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <Border Grid.Row="0" Padding="24,16" Background="{DynamicResource WindowBackground}"
+                        BorderBrush="{DynamicResource SurfaceBorder}" BorderThickness="0,0,0,1">
+                    <DockPanel LastChildFill="True">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Ellipse x:Name="ApiStatusIndicator" Width="9" Height="9" Fill="{DynamicResource Accent}" Margin="0,0,8,0"/>
+                            <TextBlock x:Name="ApiStatusText" Text="Starting local service" Foreground="{DynamicResource TextSecondary}"
+                                       VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock x:Name="PageTitle" Text="Overview" FontSize="20" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="PageSubtitle" Text="Cloud operations and health" Margin="0,3,0,0"
+                                       Foreground="{DynamicResource TextSecondary}" FontSize="12"/>
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
+                <Grid Grid.Row="1" Margin="0">
+                    <wv2:WebView2 x:Name="DashboardView" Visibility="Visible"/>
+                    <Grid x:Name="SettingsPanel" Visibility="Collapsed" Background="{DynamicResource WindowBackground}">
+                        <StackPanel MaxWidth="720" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="32">
+                            <TextBlock Text="Settings" FontSize="26" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                            <TextBlock Text="Mission Control follows Windows appearance and keeps its API on this computer only."
+                                       Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,0,0,22"/>
+                            <Border Background="{DynamicResource SurfaceBackground}" BorderBrush="{DynamicResource SurfaceBorder}"
+                                    BorderThickness="1" CornerRadius="8" Padding="18" Margin="0,0,0,14">
+                                <StackPanel>
+                                    <TextBlock Text="Local service" FontWeight="SemiBold" FontSize="15"/>
+                                    <TextBlock x:Name="LocalServiceUrl" Margin="0,8,0,2"/>
+                                    <TextBlock Text="Web dashboard stays available in your browser for troubleshooting."
+                                               Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Border>
+                            <WrapPanel>
+                                <Button x:Name="OpenBrowserButton" Content="Open dashboard in browser"
+                                        Style="{StaticResource ShellButtonStyle}" Margin="0,0,10,10"
+                                        Click="OpenBrowser_Click"/>
+                                <Button Content="Open diagnostics" Style="{StaticResource ShellButtonStyle}"
+                                        Margin="0,0,10,10" Click="OpenDiagnostics_Click"/>
+                                <Button Content="Open local logs" Style="{StaticResource ShellButtonStyle}"
+                                        Margin="0,0,10,10" Click="OpenLogs_Click"/>
+                            </WrapPanel>
+                            <TextBlock Text="External help and OAuth sign-in open in your default browser."
+                                       Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                        </StackPanel>
+                    </Grid>
+                    <Grid x:Name="RecoveryPanel" Visibility="Collapsed" Background="{DynamicResource WindowBackground}">
+                        <StackPanel MaxWidth="720" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="32">
+                            <TextBlock Text="Recovery" FontSize="26" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                            <TextBlock Text="Recovery actions are operator initiated. Review the current remote status before starting a recovery."
+                                       Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,0,0,22"/>
+                            <Border Background="{DynamicResource SurfaceBackground}" BorderBrush="{DynamicResource SurfaceBorder}"
+                                    BorderThickness="1" CornerRadius="8" Padding="18" Margin="0,0,0,14">
+                                <StackPanel>
+                                    <TextBlock Text="OAuth Recovery Centre" FontWeight="SemiBold" FontSize="15"/>
+                                    <TextBlock Text="Choose a discovered remote and follow its recovery status. A remote is marked recovered only after a fresh health check verifies access."
+                                               Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,8,0,14"/>
+                                    <Button x:Name="OpenOAuthRecoveryButton" Content="Open OAuth recovery"
+                                            Style="{StaticResource ShellButtonStyle}" HorizontalAlignment="Left"
+                                            Click="OpenOAuthRecovery_Click"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </Grid>
+        </Grid>
+
+        <Grid x:Name="StartupOverlay" Panel.ZIndex="10" Background="{DynamicResource WindowBackground}"
+              Visibility="Visible">
+            <Border MaxWidth="620" MinWidth="420" Padding="28" CornerRadius="10"
+                    Background="{DynamicResource SurfaceBackground}" BorderBrush="{DynamicResource SurfaceBorder}"
+                    BorderThickness="1" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <StackPanel>
+                    <TextBlock Text="Rclone Mission Control" FontSize="24" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                    <TextBlock x:Name="StartupMessage" Text="Starting the local service and loading the dashboard..."
+                               Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"/>
+                    <ProgressBar x:Name="StartupProgress" IsIndeterminate="True" Height="4" Margin="0,18,0,0"/>
+                    <StackPanel x:Name="StartupFailureActions" Visibility="Collapsed" Margin="0,18,0,0">
+                        <Button x:Name="RetryButton" Content="Retry" Style="{StaticResource ShellButtonStyle}"
+                                HorizontalAlignment="Left" MinWidth="110" Click="Retry_Click"/>
+                        <TextBlock Margin="0,14,0,0">
+                            <Hyperlink x:Name="DiagnosticsLink"
+                                       NavigateUri="http://localhost:8080/diagnostics"
+                                       RequestNavigate="DiagnosticsLink_RequestNavigate">
+                                Open local diagnostics in browser
+                            </Hyperlink>
+                        </TextBlock>
+                        <Button Content="Open API error log" Style="{StaticResource ShellButtonStyle}"
+                                HorizontalAlignment="Left" Margin="0,10,0,0" Click="OpenApiLog_Click"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

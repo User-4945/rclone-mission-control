@@ -1,0 +1,2011 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101a30">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<title>Rclone Control Centre</title>
+<style>
+:root {
+    color-scheme: dark;
+    font-family: "Segoe UI", system-ui, sans-serif;
+    background: #0c1424;
+    color: #eef3ff;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    min-width: 320px;
+    min-height: 100vh;
+    margin: 0;
+    padding: clamp(18px, 4vw, 48px);
+    background:
+        radial-gradient(ellipse at 12% 0%, rgba(0, 174, 255, .16), transparent 38rem),
+        radial-gradient(ellipse at 90% 8%, rgba(112, 72, 255, .16), transparent 34rem),
+        #0c1424;
+}
+
+main { max-width: 1420px; margin: 0 auto; }
+
+.banner, .summary-card, .remote-card, .panel, .drawer {
+    border: 1px solid rgba(202, 217, 255, .1);
+    background: rgba(255, 255, 255, .055);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, .18);
+    backdrop-filter: blur(14px);
+}
+
+.banner {
+    padding: clamp(22px, 4vw, 36px);
+    border-radius: 24px;
+    background:
+        radial-gradient(ellipse at 82% 0%, rgba(108, 104, 255, .22), transparent 28rem),
+        linear-gradient(120deg, rgba(0, 174, 255, .19), rgba(112, 72, 255, .2)),
+        rgba(255,255,255,.035);
+    position: relative;
+    overflow: hidden;
+}
+
+.banner::after {
+    position: absolute;
+    right: -80px;
+    bottom: -180px;
+    width: 360px;
+    aspect-ratio: 1;
+    border: 1px solid rgba(179, 218, 255, .08);
+    border-radius: 50%;
+    box-shadow: 0 0 0 30px rgba(179, 218, 255, .025), 0 0 0 70px rgba(179, 218, 255, .018);
+    content: "";
+    pointer-events: none;
+}
+
+.header-top, .mission-footer {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+}
+
+.eyebrow {
+    margin: 0 0 8px;
+    color: #b7c8e9;
+    font-size: .75rem;
+    font-weight: 700;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+}
+
+.title-line { display: flex; align-items: center; gap: 12px; }
+.mission-mark { flex: none; width: 34px; height: 34px; color: #b6c8e4; }
+h1 { margin: 0; font-size: clamp(1.7rem, 4vw, 2.45rem); }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+
+.current-status {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 14px;
+    border: 1px solid rgba(255,255,255,.13);
+    border-radius: 14px;
+    background: rgba(7, 16, 34, .3);
+}
+
+.current-status small, .current-status strong { display: block; }
+.current-status small { color: #aebdd6; font-size: .72rem; }
+.current-status strong { margin-top: 3px; font-size: .87rem; }
+.status-light { width: 9px; height: 9px; border-radius: 50%; background: #aebdd6; box-shadow: 0 0 12px currentColor; }
+.current-status[data-state="healthy"] .status-light { background: #4be39a; color: #4be39a; }
+.current-status[data-state="issue"] .status-light { background: #ff6575; color: #ff6575; }
+.current-status[data-state="warning"] .status-light { background: #ffb648; color: #ffb648; }
+
+.banner-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    margin-top: 12px;
+    color: #cad7ee;
+    font-size: .9rem;
+}
+
+.mission-footer { align-items: stretch; margin-top: 24px; }
+.header-health {
+    display: flex;
+    min-width: 190px;
+    flex-direction: column;
+    justify-content: center;
+    padding: 13px 16px;
+    border: 1px solid rgba(255,255,255,.1);
+    border-radius: 14px;
+    background: rgba(7, 16, 34, .25);
+}
+.header-health span, .header-health small { color: #b7c8e9; font-size: .76rem; }
+.header-health strong { margin: 4px 0 2px; font-size: 1.15rem; }
+.overall-insight { flex: 1; margin: 0; background: rgba(7, 16, 34, .28); }
+.overall-insight p { min-width: 0; }
+.insight-title { color: #93cfff; font-size: .74rem; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
+
+#notice {
+    min-height: 1.5rem;
+    margin-top: 18px;
+    color: #c4d2ec;
+    font-size: .92rem;
+}
+
+#notice[data-kind="error"] { color: #ff9aa4; }
+#notice[data-kind="success"] { color: #73edaa; }
+
+.insight {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-top: 20px;
+    padding: 15px 17px;
+    border: 1px solid rgba(166, 192, 255, .13);
+    border-radius: 15px;
+    background: rgba(5, 14, 31, .26);
+    color: #e4ecff;
+}
+
+.insight-mark { color: #84d9ff; font-size: 1.1rem; }
+.insight p { margin: 0; line-height: 1.5; }
+
+.summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(190px, .85fr);
+    gap: 16px;
+    margin: 20px 0;
+}
+
+.summary-card {
+    min-width: 0;
+    padding: 20px;
+    border-radius: 18px;
+}
+
+.summary-label { color: #b8c5dd; font-size: .9rem; }
+.summary-value { margin-top: 6px; font-size: 2rem; font-weight: 750; }
+.summary-value.good { color: #73edaa; }
+.summary-value.bad { color: #ff929c; }
+
+.health-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.health-gauge {
+    --health-angle: 0deg;
+    display: grid;
+    flex: none;
+    width: 76px;
+    aspect-ratio: 1;
+    place-items: center;
+    border-radius: 50%;
+    background: conic-gradient(#42df9a 0deg var(--health-angle), rgba(255, 255, 255, .12) var(--health-angle) 360deg);
+}
+
+.health-gauge::before {
+    grid-area: 1 / 1;
+    width: 60px;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #111d33;
+    content: "";
+}
+
+.health-gauge span {
+    z-index: 1;
+    grid-area: 1 / 1;
+    font-size: .95rem;
+    font-weight: 750;
+}
+
+.controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 0 0 28px;
+}
+
+button {
+    min-height: 44px;
+    padding: 10px 16px;
+    border: 1px solid rgba(255, 255, 255, .13);
+    border-radius: 9px;
+    background: #263757;
+    color: #fff;
+    font: inherit;
+    font-weight: 650;
+    cursor: pointer;
+    transition: background .15s ease, transform .15s ease;
+}
+
+button.primary { border-color: transparent; background: linear-gradient(120deg, #008ed1, #6545d8); }
+button.new-remote { border-color: rgba(80, 190, 255, .35); background: rgba(25, 115, 160, .28); }
+button:hover:not(:disabled) { transform: translateY(-1px); background-color: #344a70; }
+button:focus-visible { outline: 3px solid #8ccfff; outline-offset: 3px; }
+button:disabled { cursor: wait; opacity: .6; }
+
+.section-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 0 14px;
+}
+
+h2 { margin: 0; font-size: 1.2rem; }
+#remote-count { color: #aebdd6; font-size: .88rem; }
+
+.attention-panel { margin-bottom: 20px; }
+.attention-panel > .section-heading { margin-bottom: 12px; }
+#attention-count { color: #aebdd6; font-size: .82rem; }
+.attention-list { display: grid; gap: 8px; }
+.attention-item {
+    display: grid;
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-color: rgba(255,255,255,.1);
+    border-radius: 9px;
+    background: rgba(5, 14, 31, .3);
+    text-align: left;
+}
+.attention-item.critical { border-left: 3px solid #ff7785; }
+.attention-item.warning { border-left: 3px solid #e8ad55; }
+.attention-item.information { border-left: 3px solid #7e9abf; }
+.attention-title { display: block; font-size: .88rem; font-weight: 700; }
+.attention-detail { display: block; margin-top: 3px; color: #adbad0; font-size: .78rem; line-height: 1.4; }
+.attention-state { color: #c4d2ec; font-size: .73rem; font-weight: 700; text-transform: uppercase; }
+.attention-empty { margin: 0; color: #aab9d1; font-size: .87rem; }
+
+.remotes {
+    display: block;
+}
+.remote-search input {
+    width: min(280px, 40vw);
+    min-height: 40px;
+    padding: 8px 11px;
+    border: 1px solid rgba(202,217,255,.18);
+    border-radius: 8px;
+    background: rgba(4,10,22,.55);
+    color: #eef3ff;
+    font: inherit;
+}
+.remote-search input:focus-visible { outline: 3px solid #8ccfff; outline-offset: 2px; }
+.inventory-wrap {
+    overflow: auto;
+    border: 1px solid rgba(202,217,255,.1);
+    border-radius: 12px;
+    background: rgba(255,255,255,.035);
+}
+.remote-table { width: 100%; border-collapse: collapse; text-align: left; }
+.remote-table th {
+    padding: 11px 14px;
+    border-bottom: 1px solid rgba(255,255,255,.1);
+    color: #aebdd6;
+    font-size: .7rem;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+.remote-table td { min-width: 90px; padding: 11px 14px; border-bottom: 1px solid rgba(255,255,255,.065); font-size: .82rem; }
+.remote-table tbody tr:last-child td { border-bottom: 0; }
+.remote-row { cursor: pointer; transition: background .15s ease; }
+.remote-row:hover { background: rgba(115,155,210,.08); }
+.remote-row:focus-visible { outline: 3px solid #8ccfff; outline-offset: -3px; }
+.remote-cell-name { display: flex; min-width: 180px; align-items: center; gap: 10px; }
+.backend-badge {
+    display: grid;
+    flex: none;
+    width: 30px;
+    height: 30px;
+    place-items: center;
+    border: 1px solid rgba(175,193,221,.32);
+    border-radius: 50%;
+    background: rgba(154,174,207,.12);
+    color: #d3def0;
+    font-size: .62rem;
+    font-weight: 750;
+    text-transform: uppercase;
+}
+.backend-badge.neutral { color: #aebdd6; }
+.remote-cell-name strong { display: block; overflow-wrap: anywhere; font-weight: 680; }
+.remote-cell-name small { display: block; margin-top: 2px; color: #8fa2bf; font-size: .7rem; }
+.state-value { display: inline-flex; align-items: center; gap: 7px; color: #dce6fa; white-space: nowrap; }
+.state-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: #8496b0; }
+.state-value.good .state-dot { background: #62d6a0; }
+.state-value.warn .state-dot { background: #e8ad55; }
+.state-value.bad .state-dot { background: #f27b86; }
+.state-value.unknown .state-dot { background: #91a1b8; }
+.storage-cell { display: grid; gap: 4px; min-width: 150px; color: #bac8dd; font-size: .74rem; font-variant-numeric: tabular-nums; }
+.storage-cell strong { color: #e5ecf8; font-size: .78rem; font-weight: 600; }
+.storage-cell .storage-track { width: 100%; height: 4px; margin: 0; }
+.last-checked { color: #aab9d1; font-size: .76rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.last-checked.stale { color: #e8ad55; }
+.details-trigger { min-height: 32px; padding: 5px 8px; font-size: .72rem; }
+.inventory-empty { padding: 20px !important; color: #aebdd6; text-align: center; }
+.snapshot-banner { margin: 0 0 12px; padding: 10px 12px; border-left: 3px solid #e8ad55; background: rgba(232,173,85,.08); color: #f1d5a5; font-size: .82rem; line-height: 1.45; }
+.recovery-status { margin-top: 10px; color: #bac8dd; font-size: .82rem; line-height: 1.5; }
+.recovery-status[data-state="failed"] { color: #ff9aa4; }
+.recovery-status[data-state="recovered"] { color: #73edaa; }
+.recovery-action { margin-top: 12px; }
+
+.remote-card {
+    min-width: 0;
+    padding: 19px;
+    border-radius: 17px;
+    border-top: 2px solid rgba(124, 149, 189, .42);
+}
+
+.remote-card.healthy-card { border-top-color: #42df9a; }
+.remote-card.warning-card { border-top-color: #ffb648; }
+.remote-card.issue-card { border-top-color: #ff6878; }
+.remote-card { transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; animation: card-arrive .32s ease both; }
+.remote-card[tabindex] { cursor: pointer; }
+.remote-card[tabindex]:hover { transform: translateY(-2px); box-shadow: 0 20px 46px rgba(0,0,0,.26); }
+.remote-card[tabindex]:focus-visible { outline: 3px solid #8ccfff; outline-offset: 3px; }
+
+@keyframes card-arrive {
+    from { opacity: 0; transform: translateY(7px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.remote-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.remote-title {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 11px;
+}
+
+.provider-icon {
+    display: grid;
+    flex: none;
+    width: 38px;
+    height: 38px;
+    place-items: center;
+    border: 1px solid hsla(var(--provider-hue, 210), 85%, 70%, .42);
+    border-radius: 50%;
+    background: hsla(var(--provider-hue, 210), 75%, 50%, .2);
+    color: hsl(var(--provider-hue, 210), 90%, 84%);
+    font-size: .88rem;
+    font-weight: 800;
+}
+
+.remote-name { overflow-wrap: anywhere; font-size: 1.02rem; font-weight: 700; }
+.remote-drive { margin-top: 3px; color: #9fb0cc; font-size: .8rem; }
+
+.status {
+    flex: none;
+    padding: 5px 9px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .08);
+    color: #c4d2ec;
+    font-size: .68rem;
+    font-weight: 750;
+    letter-spacing: .04em;
+}
+
+.status.healthy { background: rgba(44, 220, 125, .13); color: #73edaa; }
+.status.warning { background: rgba(255, 182, 72, .14); color: #ffd18a; }
+.status.issue { background: rgba(255, 92, 107, .14); color: #ff9aa4; }
+
+.storage { margin-top: 19px; }
+.storage-heading { display: flex; justify-content: space-between; gap: 8px; color: #b8c5dd; font-size: .82rem; }
+.storage-heading strong { color: #e2eaff; font-weight: 600; }
+.storage-track { height: 6px; margin-top: 9px; overflow: hidden; border-radius: 999px; background: rgba(255,255,255,.1); }
+.storage-fill { height: 100%; border-radius: inherit; background: linear-gradient(90deg, #24c997, #49a8ff); transition: width .45s ease; }
+.storage-fill.low { background: linear-gradient(90deg, #ffb648, #ff6878); }
+.storage-unavailable { margin-top: 10px; color: #9eacc4; font-size: .82rem; }
+.storage-warning { margin-top: 9px; color: #ffd18a; font-size: .76rem; line-height: 1.4; }
+.storage-details { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.storage-stat { min-width: 0; padding: 9px; border-radius: 10px; background: rgba(7, 15, 30, .24); }
+.storage-stat span { display: block; color: #9eacc4; font-size: .72rem; }
+.storage-stat strong { display: block; margin-top: 4px; color: #e2eaff; font-size: .82rem; font-weight: 600; overflow-wrap: anywhere; }
+
+.problem-summary { margin: 15px 0 0; color: #ffc0c5; font-size: .87rem; line-height: 1.5; }
+.remote-card.warning-card .problem-summary { color: #ffd18a; }
+.remote-details { display: grid; gap: 8px; margin-top: 14px; }
+.detail { display: flex; justify-content: space-between; gap: 12px; color: #aebdd6; font-size: .82rem; }
+.detail strong { color: #e2eaff; font-weight: 550; text-align: right; overflow-wrap: anywhere; }
+
+.card-expander { margin-top: 15px; border-top: 1px solid rgba(255,255,255,.09); }
+.card-expander summary { padding-top: 12px; color: #b8c9e6; font-size: .82rem; cursor: pointer; }
+.troubleshooting { margin: 11px 0 0; padding-left: 21px; color: #b8c5dd; font-size: .82rem; }
+.troubleshooting li + li { margin-top: 6px; }
+
+.lower-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(280px, .8fr); gap: 16px; margin-top: 24px; }
+.panel { min-width: 0; padding: 20px; border-radius: 18px; }
+.panel h2 { margin-bottom: 14px; }
+.log-summary { margin: 0 0 12px; color: #b8c5dd; font-size: .88rem; line-height: 1.5; }
+.log-summary-label { margin: 0 0 5px; color: #93cfff; font-size: .7rem; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
+.raw-message-label { margin: 12px 0 6px; color: #9eacc4; font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.log-meta { display: flex; flex-wrap: wrap; gap: 7px 14px; margin-bottom: 10px; color: #9eacc4; font-size: .78rem; }
+.log-message { margin: 0; padding: 12px; border: 1px solid rgba(255,255,255,.08); border-radius: 11px; background: rgba(4, 10, 22, .4); color: #e1e9fa; font: .8rem/1.5 Consolas, "Cascadia Code", monospace; overflow-wrap: anywhere; white-space: pre-wrap; }
+.log-severity { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 999px; background: rgba(255,255,255,.08); color: #c4d2ec; font-size: .7rem; font-weight: 750; text-transform: uppercase; }
+.log-severity.critical { background: rgba(255, 92, 107, .14); color: #ff9aa4; }
+.log-severity.warning { background: rgba(255, 182, 72, .14); color: #ffd18a; }
+.log-severity.information { background: rgba(80, 175, 255, .13); color: #9bd6ff; }
+
+.activity-list { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.activity-item { position: relative; display: grid; grid-template-columns: 58px 1fr; gap: 12px; min-height: 54px; padding: 9px 0 12px 17px; }
+.activity-item::before { position: absolute; top: 16px; bottom: -5px; left: 4px; width: 1px; background: rgba(132, 178, 232, .24); content: ""; }
+.activity-item:last-child::before { display: none; }
+.activity-item::after { position: absolute; top: 14px; left: 0; width: 9px; height: 9px; border: 2px solid #67bfff; border-radius: 50%; background: #10203a; content: ""; }
+.activity-item[data-severity="critical"]::after { border-color: #ff6878; }
+.activity-item[data-severity="warning"]::after { border-color: #ffb648; }
+.activity-item[data-severity="healthy"]::after { border-color: #42df9a; }
+.activity-item:first-child { padding-top: 0; }
+.activity-item:first-child::after { top: 5px; }
+.activity-item:first-child::before { top: 7px; }
+.activity-time { color: #89a0c4; font-size: .76rem; white-space: nowrap; }
+.activity-message { color: #dce6fa; font-size: .84rem; line-height: 1.4; }
+.activity-remote { display: block; margin-top: 2px; color: #9eacc4; font-size: .74rem; }
+
+.drawer {
+    position: fixed;
+    inset: 0 0 0 auto;
+    width: min(680px, 100vw);
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0 0 0 auto;
+    padding: 0;
+    border-radius: 20px 0 0 20px;
+    background: rgba(12, 22, 40, .97);
+    color: #eef3ff;
+    animation: drawer-arrive .2s ease-out both;
+}
+
+.drawer::backdrop { background: rgba(3, 8, 18, .68); backdrop-filter: blur(7px); }
+.drawer-inner { display: flex; height: 100%; flex-direction: column; }
+.drawer-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; padding: 24px; border-bottom: 1px solid rgba(255,255,255,.1); }
+.drawer-header h2 { margin-top: 4px; font-size: 1.35rem; }
+.drawer-subtitle { margin-top: 5px; color: #9eacc4; font-size: .84rem; }
+.drawer-close { width: auto; min-width: 42px; min-height: 42px; padding: 7px 12px; }
+.drawer-body { display: grid; gap: 16px; overflow: auto; padding: 20px 24px 28px; }
+.drawer-section { padding: 16px; border: 1px solid rgba(255,255,255,.08); border-radius: 15px; background: rgba(255,255,255,.035); }
+.drawer-section h3 { margin: 0 0 12px; color: #cfe0fb; font-size: .88rem; letter-spacing: .03em; }
+.diagnostic-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.diagnostic-item { min-width: 0; padding: 10px; border-radius: 10px; background: rgba(4, 11, 24, .38); }
+.diagnostic-item span { display: block; color: #92a7c7; font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; }
+.diagnostic-item strong { display: block; margin-top: 5px; color: #e6efff; font-size: .83rem; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
+.diagnostic-wide { grid-column: 1 / -1; }
+.drawer-events { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.drawer-event { padding-left: 10px; border-left: 2px solid rgba(104, 183, 255, .45); }
+.drawer-event strong { display: block; margin-bottom: 3px; color: #dce8fc; font-size: .8rem; font-weight: 600; }
+.drawer-event time { color: #91a6c5; font-size: .72rem; }
+.drawer-event p { margin: 5px 0 0; color: #bdcbe0; font: .75rem/1.5 Consolas, "Cascadia Code", monospace; overflow-wrap: anywhere; }
+.drawer-empty { margin: 0; color: #9eacc4; font-size: .82rem; }
+
+@keyframes drawer-arrive {
+    from { opacity: .7; transform: translateX(14px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+.empty { grid-column: 1 / -1; padding: 24px; border-radius: 16px; color: #b8c5dd; background: rgba(255,255,255,.045); }
+
+@media (max-width: 850px) {
+    .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .lower-grid { grid-template-columns: 1fr; }
+    .header-top { align-items: flex-start; }
+}
+
+@media (max-width: 600px) {
+    .summary { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .summary-card { padding: 15px 17px; }
+    .summary-value { font-size: 1.65rem; }
+    .health-card { grid-column: 1 / -1; }
+    .header-top, .mission-footer { flex-direction: column; }
+    .current-status, .header-health { width: 100%; }
+    .controls { display: grid; }
+    button { width: 100%; }
+    .drawer-close { width: auto; }
+    .drawer-header { padding: 18px; }
+    .drawer-body { padding: 16px 18px 24px; }
+    .section-heading { flex-wrap: wrap; }
+    .remote-search { order: 3; width: 100%; }
+    .remote-search input { width: 100%; }
+    .remote-table thead { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    .remote-table, .remote-table tbody, .remote-table tr, .remote-table td { display: block; width: 100%; }
+    .remote-table tr.remote-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; padding: 5px 12px 10px; }
+    .remote-table td { min-width: 0; padding: 7px 0; border: 0; }
+    .remote-table td::before { display: block; margin-bottom: 4px; color: #8fa2bf; content: attr(data-label); font-size: .65rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+    .remote-table td:first-child { grid-column: 1 / -1; }
+    .remote-table td.inventory-empty { display: block; }
+    .remote-row .remote-cell-name { min-width: 0; }
+    .remote-row .storage-cell { min-width: 0; }
+    .remote-row .last-checked { white-space: normal; }
+}
+
+@media (max-width: 370px) {
+    .summary { grid-template-columns: 1fr; }
+    .health-card { grid-column: auto; }
+    .storage-details { grid-template-columns: 1fr; }
+}
+
+@media (prefers-color-scheme: light) {
+    :root {
+        color-scheme: light;
+        background: #f3f6fb;
+        color: #172235;
+    }
+
+    body {
+        background: linear-gradient(135deg, #f3f6fb, #eaf0f8);
+        color: #172235;
+    }
+
+    .banner, .summary-card, .remote-card, .panel, .drawer {
+        border-color: #d2dbe8;
+        background: #fff;
+        box-shadow: 0 10px 28px rgba(34, 52, 78, .08);
+        backdrop-filter: none;
+    }
+
+    .banner {
+        background:
+            radial-gradient(ellipse at 82% 0%, rgba(108, 104, 255, .09), transparent 28rem),
+            linear-gradient(120deg, rgba(0, 174, 255, .08), rgba(112, 72, 255, .08)),
+            #fff;
+    }
+
+    .current-status, .header-health, .overall-insight, .insight, .inventory-empty, .empty {
+        border-color: #d7e0ec;
+        background: #f6f8fc;
+        color: #27364a;
+    }
+
+    .eyebrow, .banner-meta, .current-status small, .header-health span,
+    .header-health small, .summary-label, .section-heading, .log-meta,
+    .remote-table td::before, .remote-detail-label, .drawer-subtitle,
+    .empty, #notice {
+        color: #526176;
+    }
+
+    h1, h2, h3, .current-status strong, .summary-value, .remote-name,
+    .drawer-header h2, .drawer-section h3 {
+        color: #172235;
+    }
+
+    .insight { color: #27364a; }
+    .insight-title { color: #005a9e; }
+    .overall-insight { background: rgba(235, 243, 252, .9); }
+    .header-health { background: #f5f8fc; }
+    .remote-table th { background: #e8eef6; color: #34445a; }
+    .remote-table td { border-color: #dce4ee; }
+    .remote-row:hover { background: #f0f5fb; }
+    .remote-row:focus-visible { outline-color: #005a9e; }
+    .storage-track { background: #dce5ef; }
+    .drawer-inner { background: #f2f5fa; }
+    .drawer-section { border-color: #d6dfeb; background: #fff; }
+    .drawer-section h3 { color: #34445a; }
+    .remote-search input, input, select, textarea, button {
+        border-color: #c4cfdd;
+        background-color: #fff;
+        color: #172235;
+    }
+    button:hover { border-color: #0067c0; background-color: #edf5fd; }
+    button:focus-visible, input:focus-visible, select:focus-visible {
+        outline-color: #005a9e;
+    }
+    .status-badge, .health-gauge { color: #172235; }
+    #notice[data-kind="error"], .problem-critical { color: #a32132; }
+    #notice[data-kind="success"], .problem-healthy { color: #08733f; }
+}
+
+@media (forced-colors: active) {
+    :root, body {
+        color-scheme: light dark;
+        background: Canvas;
+        color: CanvasText;
+    }
+
+    .banner, .summary-card, .remote-card, .panel, .drawer, .drawer-section,
+    .current-status, .header-health, .overall-insight, .insight, .inventory-empty, .empty {
+        border: 1px solid CanvasText;
+        background: Canvas;
+        box-shadow: none;
+        color: CanvasText;
+        forced-color-adjust: auto;
+    }
+
+    h1, h2, h3, p, span, small, strong, label, .summary-label, .eyebrow,
+    .banner-meta, .log-meta, .remote-table th, .remote-table td {
+        color: CanvasText;
+    }
+
+    button, input, select, textarea {
+        border: 1px solid ButtonText;
+        background: ButtonFace;
+        color: ButtonText;
+    }
+
+    button:focus-visible, input:focus-visible, select:focus-visible {
+        outline: 2px solid Highlight;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+}
+</style>
+</head>
+<body>
+<main>
+    <header class="banner">
+        <div class="header-top">
+            <div>
+                <p class="eyebrow">Cloud Operations &middot; Live Monitoring</p>
+                <div class="title-line">
+                    <svg class="mission-mark" viewBox="0 0 32 32" aria-hidden="true">
+                        <circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="1.5"/>
+                        <path d="M16 16V5a11 11 0 0 1 9.5 5.5z" fill="#338ed5" opacity=".8"/>
+                        <path d="M16 16 24 11M5 16h22M16 5v22" fill="none" stroke="currentColor" stroke-width="1" opacity=".65"/>
+                        <circle cx="24" cy="11" r="2.1" fill="#5ce5aa"/>
+                        <circle cx="16" cy="16" r="1.6" fill="#fff"/>
+                    </svg>
+                    <h1>Rclone Mission Control</h1>
+                </div>
+                <div class="banner-meta">
+                    <span id="last-check">Last check: waiting for status</span>
+                    <span id="freshness" aria-live="polite"></span>
+                </div>
+            </div>
+            <div class="current-status" id="current-status" data-state="unknown" aria-live="polite">
+                <span class="status-light" aria-hidden="true"></span>
+                <span><small>Current Status</small><strong id="current-status-text">Connecting</strong></span>
+            </div>
+        </div>
+        <div id="notice" role="status" aria-live="polite">Connecting to the local control service...</div>
+        <div class="mission-footer">
+            <div class="header-health">
+                <span id="header-health-label">Cloud Health</span>
+                <strong id="header-health">-</strong>
+                <small id="cloud-count">Loading configured remotes...</small>
+            </div>
+            <div class="insight overall-insight" aria-live="polite">
+                <span class="insight-mark" aria-hidden="true">&#10022;</span>
+                <p><span class="insight-title">Overall Insight</span><br><span id="insight">Waiting for the first health check.</span></p>
+            </div>
+        </div>
+    </header>
+
+    <section class="summary" aria-label="Cloud health summary">
+        <div class="summary-card">
+            <div class="summary-label" id="healthy-label">Healthy remotes</div>
+            <div class="summary-value good" id="healthy">-</div>
+        </div>
+        <div class="summary-card">
+            <div class="summary-label" id="issues-label">Issues</div>
+            <div class="summary-value" id="issues">-</div>
+        </div>
+        <div class="summary-card">
+            <div class="summary-label" id="total-label">Total remotes</div>
+            <div class="summary-value" id="total">-</div>
+        </div>
+        <div class="summary-card health-card">
+            <div>
+                <div class="summary-label" id="health-score-label">Cloud health score</div>
+                <div class="summary-value" id="health-score">-</div>
+            </div>
+            <div class="health-gauge" id="health-gauge" role="img" aria-label="Cloud health score unavailable">
+                <span id="health-percent">-</span>
+            </div>
+        </div>
+    </section>
+
+    <section class="panel attention-panel" aria-labelledby="attention-heading">
+        <div class="section-heading">
+            <h2 id="attention-heading">Needs attention</h2>
+            <span id="attention-count"></span>
+        </div>
+        <div id="attention-list" aria-live="polite">
+            <p class="empty">Waiting for the first check.</p>
+        </div>
+    </section>
+
+    <nav class="controls" aria-label="Control actions">
+        <button class="primary" id="health-button" type="button">Run health check</button>
+        <button id="restart-button" type="button">Restart mounts</button>
+        <button id="oauth-button" type="button">Open OAuth recovery</button>
+        <button class="new-remote" id="new-remote-button" type="button">+ New Remote</button>
+    </nav>
+
+    <section aria-labelledby="remotes-heading">
+        <div class="section-heading">
+            <h2 id="remotes-heading">Remote inventory</h2>
+            <label class="remote-search">
+                <span class="sr-only">Search remotes</span>
+                <input id="remote-search" type="search" placeholder="Search remotes" autocomplete="off">
+            </label>
+            <span id="remote-count"></span>
+        </div>
+        <div class="inventory-wrap">
+            <table class="remote-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Remote</th>
+                        <th scope="col">Access</th>
+                        <th scope="col">Mount</th>
+                        <th scope="col">Storage</th>
+                        <th scope="col">Last checked</th>
+                    </tr>
+                </thead>
+                <tbody id="remotes" aria-live="polite">
+                    <tr><td class="empty" colspan="5">Waiting for the first health check.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <div class="lower-grid">
+        <section class="panel" aria-labelledby="logs-heading">
+            <h2 id="logs-heading">Latest Rclone event</h2>
+            <p class="log-summary-label">Automated Summary</p>
+            <p class="log-summary" id="log-summary">Waiting for log analysis.</p>
+            <div id="log-severity"></div>
+            <div class="log-meta" id="log-meta"></div>
+            <p class="raw-message-label">Raw Message</p>
+            <pre class="log-message" id="log-message">No log data available yet.</pre>
+        </section>
+
+        <section class="panel" aria-labelledby="activity-heading">
+            <h2 id="activity-heading">Activity timeline</h2>
+            <ol class="activity-list" id="activity-list" aria-live="polite">
+                <li class="empty">Waiting for activity.</li>
+            </ol>
+        </section>
+    </div>
+</main>
+
+<dialog class="drawer" id="remote-drawer" aria-labelledby="drawer-title">
+    <div class="drawer-inner">
+        <header class="drawer-header">
+            <div>
+                <p class="eyebrow">Remote operations</p>
+                <h2 id="drawer-title">Cloud remote</h2>
+                <div class="drawer-subtitle" id="drawer-subtitle"></div>
+            </div>
+            <button class="drawer-close" id="drawer-close" type="button" aria-label="Close remote details">Close</button>
+        </header>
+        <div class="drawer-body" id="drawer-body"></div>
+    </div>
+</dialog>
+
+<script>
+const notice = document.getElementById("notice");
+const remotesContainer = document.getElementById("remotes");
+const buttons = [...document.querySelectorAll(".controls button")];
+let statusLoadInProgress = false;
+let currentStatus = null;
+let selectedRemoteName = null;
+let automaticRefreshTimer = null;
+let recoveryRefreshTimer = null;
+let recoveryMonitorUntil = 0;
+const remoteDrawer = document.getElementById("remote-drawer");
+const AUTOMATIC_CHECK_INTERVAL_MS = 10 * 60 * 1000;
+const CHECK_COMPLETION_GRACE_MS = 3 * 60 * 1000;
+
+function showNotice(message, kind = "") {
+    notice.textContent = message;
+    notice.dataset.kind = kind;
+}
+
+function scheduleAutomaticRefresh(nextCheckAt, delayOverride = null) {
+    if (automaticRefreshTimer !== null) clearTimeout(automaticRefreshTimer);
+
+    const nextCheckTime = Date.parse(nextCheckAt);
+    const delay = delayOverride !== null
+        ? delayOverride
+        : Number.isFinite(nextCheckTime)
+            ? Math.max(1000, nextCheckTime + CHECK_COMPLETION_GRACE_MS - Date.now())
+            : AUTOMATIC_CHECK_INTERVAL_MS + CHECK_COMPLETION_GRACE_MS;
+    automaticRefreshTimer = setTimeout(() => loadStatus(), delay);
+}
+
+function addDetail(container, label, value) {
+    const row = document.createElement("div");
+    row.className = "detail";
+    const key = document.createElement("span");
+    key.textContent = label;
+    const text = document.createElement("strong");
+    text.textContent = value;
+    row.append(key, text);
+    container.append(row);
+}
+
+function formatBytes(value) {
+    const rawBytes = Number(value);
+    if (!Number.isFinite(rawBytes)) return "Unavailable";
+    const sign = rawBytes < 0 ? "-" : "";
+    const bytes = Math.abs(rawBytes);
+    if (bytes < 1024) return `${sign}${bytes} B`;
+    const units = ["KB", "MB", "GB", "TB", "PB"];
+    let size = bytes;
+    let unit = -1;
+    do {
+        size /= 1024;
+        unit += 1;
+    } while (size >= 1024 && unit < units.length - 1);
+    return `${sign}${size.toFixed(size >= 100 ? 0 : 1)} ${units[unit]}`;
+}
+
+function formatTime(value) {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime())
+        ? String(value || "Time unavailable")
+        : date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+}
+
+function redactDisplayedText(value) {
+    return String(value || "")
+        .replace(/\b(Bearer\s+)[A-Za-z0-9._~+/-]+=*/gi, "$1[REDACTED]")
+        .replace(/(["']?(?:access[_-]?token|refresh[_-]?token|token|password|client[_-]?secret|secret|api[_-]?key|authorization|auth[_-]?code)["']?\s*[:=]\s*["']?)[^"'&,\s;}]+/gi, "$1[REDACTED]")
+        .replace(/([?&](?:access[_-]?token|refresh[_-]?token|token|password|client[_-]?secret|secret|api[_-]?key|code)=)[^&\s]+/gi, "$1[REDACTED]")
+        .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, "[REDACTED EMAIL]")
+        .replace(/C:\\Users\\[^\\\s"]+/gi, "C:\\Users\\[REDACTED]");
+}
+
+function getBackendBadge(remote) {
+    const backendType = String(remote.backendType || "").trim();
+    return backendType
+        ? { label: backendType.slice(0, 2).toUpperCase(), detail: backendType }
+        : { label: "•", detail: "Backend metadata unavailable" };
+}
+
+function makeStateValue(label, state) {
+    const value = document.createElement("span");
+    value.className = `state-value ${state}`;
+    const dot = document.createElement("span");
+    dot.className = "state-dot";
+    dot.setAttribute("aria-hidden", "true");
+    const text = document.createElement("span");
+    text.textContent = label;
+    value.append(dot, text);
+    return value;
+}
+
+function getAccessDisplay(remote) {
+    if (currentStatus?.inventoryStale || currentStatus?.snapshotStale) {
+        const previous = String(remote.accessStatus || "").toLowerCase();
+        return previous === "available" || remote.status === "Healthy"
+            ? { label: "Last known available", tone: "warn" }
+            : { label: "Last known unavailable", tone: "warn" };
+    }
+
+    const status = String(remote.accessStatus || "").toLowerCase();
+    if (status === "available" || (!status && remote.status === "Healthy")) {
+        return { label: "Available", tone: "good" };
+    }
+    if (status === "unavailable" || remote.status === "Offline" || remote.status === "Token Expired" ||
+        remote.status === "Authentication Failed" || remote.status === "Permission Denied") {
+        return { label: "Unavailable", tone: "bad" };
+    }
+    return { label: "Not checked", tone: "unknown" };
+}
+
+function getMountDisplay(remote) {
+    if (!remote.mount) return { label: "Not assigned", tone: "unknown" };
+    if (currentStatus?.inventoryStale || currentStatus?.snapshotStale) {
+        return { label: remote.mounted === true ? "Last known available" : "Last known status", tone: "warn" };
+    }
+    if (remote.mounted === true || remote.mountStatus === "available") {
+        return { label: "Available", tone: "good" };
+    }
+    if (remote.mounted === false || remote.mountStatus === "unavailable" || remote.mountStatus === "missing") {
+        return { label: "Unavailable", tone: "bad" };
+    }
+    return { label: "Not checked", tone: "unknown" };
+}
+
+function getStorageMarkup(storage) {
+    if (!storage || !Number.isFinite(Number(storage.total)) || Number(storage.total) <= 0) {
+        const message = document.createElement("div");
+        message.className = "storage-unavailable";
+        message.textContent = "Capacity information unavailable";
+        return message;
+    }
+
+    const total = Number(storage.total);
+    const rawUsed = Number(storage.used);
+    const used = Number.isFinite(rawUsed) ? Math.max(0, rawUsed) : 0;
+    const free = Number(storage.free);
+    const reportedPercent = Number(storage.usagePercent);
+    const percent = Math.max(0, Math.min(100,
+        Number.isFinite(reportedPercent) ? reportedPercent : (used / total) * 100
+    ));
+    const lowSpace = storage.consistent !== false && (
+        percent >= 90 || (Number.isFinite(free) && free >= 0 && free / total <= 0.1)
+    );
+    const wrapper = document.createElement("div");
+    wrapper.className = "storage";
+
+    const heading = document.createElement("div");
+    heading.className = "storage-heading";
+    const label = document.createElement("span");
+    label.textContent = "Used space";
+    const ratio = document.createElement("strong");
+    ratio.textContent = `${percent.toFixed(1)}%`;
+    heading.append(label, ratio);
+
+    const track = document.createElement("div");
+    track.className = "storage-track";
+    track.setAttribute("role", "img");
+    track.setAttribute("aria-label", `${formatBytes(used)} used of ${formatBytes(total)}`);
+    const fill = document.createElement("div");
+    fill.className = `storage-fill ${lowSpace ? "low" : ""}`;
+    fill.style.width = `${percent}%`;
+    track.append(fill);
+
+    const stats = document.createElement("div");
+    stats.className = "storage-details";
+    for (const [title, value] of [
+        ["Free", formatBytes(free)],
+        ["Used", formatBytes(used)],
+        ["Total", formatBytes(total)]
+    ]) {
+        const stat = document.createElement("div");
+        stat.className = "storage-stat";
+        const statLabel = document.createElement("span");
+        statLabel.textContent = title;
+        const statValue = document.createElement("strong");
+        statValue.textContent = value;
+        stat.append(statLabel, statValue);
+        stats.append(stat);
+    }
+
+    wrapper.append(heading, track, stats);
+    if (storage.consistent === false) {
+        const warning = document.createElement("div");
+        warning.className = "storage-warning";
+        warning.textContent = "The provider returned inconsistent quota values. Verify capacity in the cloud account.";
+        wrapper.append(warning);
+    }
+    return wrapper;
+}
+
+function getProblemSummary(remote) {
+    if (remote.problemSummary) return remote.problemSummary;
+
+    const name = remote.name || "This remote";
+    const status = String(remote.status || "").toLowerCase();
+    if (status === "mount missing" || (status === "offline" && remote.mounted === false)) {
+        return `${name} is currently offline because the mount drive is unavailable.`;
+    }
+    if (status === "token expired") return `${name} needs OAuth reauthentication because its token has expired.`;
+    if (status === "authentication failed") return `${name} could not authenticate with the cloud service.`;
+    if (status === "authentication problem") return `${name} has an authentication problem that may require OAuth recovery.`;
+    if (status === "permission denied") return `The account connected to ${name} does not have permission to access this remote.`;
+    if (status === "network timeout") return `${name} did not respond before the network request timed out.`;
+    if (status === "rclone missing") return `Rclone could not be found, so ${name} cannot be checked or mounted.`;
+    return remote.issue || `${name} is unreachable. Check the cloud service and network connection.`;
+}
+
+function getDiagnostics(remote) {
+    const category = String(remote.problemCategory || "").toLowerCase();
+    const defaults = {
+        oauth_expired: ["Token Expired", "Cloud storage is unavailable until the OAuth token is renewed.", "Open OAuth Recovery Centre and reauthenticate the account.", "Critical"],
+        authentication_failed: ["Authentication Failed", "This remote cannot access cloud storage with the current credentials.", "Open OAuth Recovery Centre and verify the account credentials.", "Critical"],
+        authentication_problem: ["Authentication Failed", "This remote may not be able to access cloud storage.", "Open OAuth Recovery Centre and reauthenticate the account.", "Critical"],
+        mount_missing: ["Mount Missing", "Applications cannot access this cloud through its configured drive letter.", "Restart Mounts, then verify the configured drive letter.", "Critical"],
+        network_timeout: ["Network Timeout", "Cloud requests may be delayed or temporarily unavailable.", "Check the connection, restart mounts, and run a health check.", "Warning"],
+        permission_denied: ["Permission Denied", "The connected account cannot access some or all remote content.", "Verify permissions, then reauthenticate if access changed.", "Critical"],
+        remote_unreachable: ["Remote Unreachable", "The cloud service could not be reached, so remote content may be unavailable.", "Check the network and provider status, then run a health check.", "Critical"],
+        rclone_missing: ["Unknown Failure", "Rclone is unavailable, so this remote cannot be checked or mounted.", "Restore rclone.exe, restart mounts, and run a health check.", "Critical"]
+    };
+    const fallback = defaults[category] || ["Unknown Failure", "This remote is unavailable for an undetermined reason.", "Review the latest Rclone log and run a health check.", "Warning"];
+    return {
+        type: remote.problemType || fallback[0],
+        summary: remote.problemSummary || getProblemSummary(remote),
+        impact: remote.impact || fallback[1],
+        suggestedFix: remote.suggestedFix || fallback[2],
+        severity: remote.severity || (remote.status === "Healthy" ? "Healthy" : fallback[3])
+    };
+}
+
+function createDrawerSection(title) {
+    const section = document.createElement("section");
+    section.className = "drawer-section";
+    const heading = document.createElement("h3");
+    heading.textContent = title;
+    section.append(heading);
+    return section;
+}
+
+function addDiagnosticField(container, label, value, wide = false) {
+    const item = document.createElement("div");
+    item.className = `diagnostic-item ${wide ? "diagnostic-wide" : ""}`;
+    const name = document.createElement("span");
+    name.textContent = label;
+    const text = document.createElement("strong");
+    text.textContent = value || "-";
+    item.append(name, text);
+    container.append(item);
+}
+
+function getComparableTimestamp(value, reference) {
+    const parsed = Date.parse(value);
+    if (Number.isFinite(parsed)) return parsed;
+
+    const timeOnly = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(String(value || ""));
+    const referenceTime = Date.parse(reference);
+    if (!timeOnly || !Number.isFinite(referenceTime)) return null;
+
+    const date = new Date(referenceTime);
+    date.setHours(Number(timeOnly[1]), Number(timeOnly[2]), Number(timeOnly[3] || 0), 0);
+    let result = date.getTime();
+    if (result > referenceTime + 12 * 60 * 60 * 1000) result -= 24 * 60 * 60 * 1000;
+    if (result < referenceTime - 12 * 60 * 60 * 1000) result += 24 * 60 * 60 * 1000;
+    return result;
+}
+
+function isLogEventResolved(event) {
+    if (event?.resolved === true) return true;
+    if (event?.resolved === false || !event?.remote || !currentStatus) return false;
+
+    const remote = (Array.isArray(currentStatus.remotes) ? currentStatus.remotes : [])
+        .find(candidate => candidate.name === event.remote);
+    if (!remote) return false;
+
+    const eventTime = getComparableTimestamp(event.lastObserved || event.timestamp, currentStatus.checkedAt);
+    const observationTime = getComparableTimestamp(
+        remote.lastCheckedAt || currentStatus.checkedAt,
+        currentStatus.checkedAt
+    );
+    if (eventTime === null || observationTime === null || observationTime <= eventTime) return false;
+
+    const category = `${getCriticalLogCategory(event)} ${event.category || ""} ${event.problemCategory || ""}`;
+    if (/mount/i.test(category)) {
+        return remote.mounted === true && String(remote.mountStatus || "").toLowerCase() === "available";
+    }
+
+    return String(remote.accessStatus || "").toLowerCase() === "available";
+}
+
+function renderEventList(events, emptyMessage) {
+    const list = document.createElement("ul");
+    list.className = "drawer-events";
+    if (!events.length) {
+        const empty = document.createElement("li");
+        empty.className = "drawer-empty";
+        empty.textContent = emptyMessage;
+        list.append(empty);
+        return list;
+    }
+
+    for (const event of events) {
+        const item = document.createElement("li");
+        item.className = "drawer-event";
+        const heading = document.createElement("strong");
+        const details = [
+            formatTime(event.timestamp),
+            event.severity || "Information",
+            event.category || "",
+            Number(event.count) > 1 ? `${event.count} occurrences` : "",
+            isLogEventResolved(event) ? "Resolved" : ""
+        ].filter(Boolean).join(" | ");
+        heading.textContent = details;
+        const message = document.createElement("p");
+        message.textContent = redactDisplayedText(event.rawMessage || event.message || event.summary || "Log event");
+        const lastObserved = event.lastObserved || event.timestamp;
+        if (lastObserved && lastObserved !== event.timestamp) {
+            const lastSeen = document.createElement("time");
+            lastSeen.textContent = `Last observed ${formatTime(lastObserved)}`;
+            lastSeen.dateTime = lastObserved;
+            item.append(heading, lastSeen, message);
+        } else {
+            item.append(heading, message);
+        }
+        list.append(item);
+    }
+    return list;
+}
+
+function renderActivityList(events, emptyMessage) {
+    const list = document.createElement("ul");
+    list.className = "drawer-events";
+    if (!events.length) {
+        const empty = document.createElement("li");
+        empty.className = "drawer-empty";
+        empty.textContent = emptyMessage;
+        list.append(empty);
+        return list;
+    }
+
+    for (const event of events) {
+        const item = document.createElement("li");
+        item.className = "drawer-event";
+        const heading = document.createElement("strong");
+        heading.textContent = event.message || "Status updated";
+        const time = document.createElement("time");
+        time.textContent = formatTime(event.timestamp);
+        if (event.timestamp) time.dateTime = event.timestamp;
+        item.append(heading, time);
+        list.append(item);
+    }
+    return list;
+}
+
+function openRemoteDetails(remoteName) {
+    selectedRemoteName = remoteName;
+    renderRemoteDrawer();
+    if (!remoteDrawer.open) remoteDrawer.showModal();
+}
+
+function renderRemoteDrawer() {
+    const remote = currentStatus?.remotes?.find(item => item.name === selectedRemoteName);
+    if (!remote) return;
+
+    document.getElementById("drawer-title").textContent = remote.name || "Cloud remote";
+    document.getElementById("drawer-subtitle").textContent =
+        `${remote.mount || "Mount not assigned"}  |  ${remote.remote || "-"}  |  ${remote.status || "Unknown"}`;
+
+    const body = document.getElementById("drawer-body");
+    body.replaceChildren();
+
+    const connection = createDrawerSection("Connection and storage");
+    const connectionGrid = document.createElement("div");
+    connectionGrid.className = "diagnostic-grid";
+    addDiagnosticField(connectionGrid, "Drive letter", remote.mount || "-");
+    addDiagnosticField(connectionGrid, "Mount status", remote.mount ? remote.mounted ? "Available" : "Unavailable" : "Not assigned");
+    addDiagnosticField(connectionGrid, "Access status", getAccessDisplay(remote).label);
+    addDiagnosticField(connectionGrid, "Quota status", remote.quotaStatus || (remote.storage ? "available" : "unavailable"));
+    addDiagnosticField(connectionGrid, "Remote", remote.remote || "-");
+    addDiagnosticField(connectionGrid, "Latency", remote.latency != null ? `${remote.latency} ms` : "Unavailable");
+    addDiagnosticField(connectionGrid, "Last checked", remote.lastCheck || currentStatus.lastCheck || "-");
+    connection.append(connectionGrid, getStorageMarkup(remote.storage));
+    body.append(connection);
+
+    const diagnostics = getDiagnostics(remote);
+    const diagnosticSection = createDrawerSection("Problem analysis");
+    const diagnosticGrid = document.createElement("div");
+    diagnosticGrid.className = "diagnostic-grid";
+    addDiagnosticField(diagnosticGrid, "Problem type", remote.status === "Healthy" ? "Healthy" : diagnostics.type);
+    addDiagnosticField(diagnosticGrid, "Severity", diagnostics.severity);
+    addDiagnosticField(diagnosticGrid, "Problem summary", remote.status === "Healthy" ? "No current issue detected." : diagnostics.summary, true);
+    addDiagnosticField(
+        diagnosticGrid,
+        "Impact",
+        remote.status === "Healthy"
+            ? remote.mount ? "Cloud storage is reachable and mounted." : "Cloud storage is reachable; no mount drive is assigned."
+            : diagnostics.impact,
+        true
+    );
+    addDiagnosticField(diagnosticGrid, "Suggested fix", remote.status === "Healthy" ? "No action required." : diagnostics.suggestedFix, true);
+    diagnosticSection.append(diagnosticGrid);
+    if (["oauth_expired", "authentication_failed", "authentication_problem"].includes(String(remote.problemCategory || "").toLowerCase())) {
+        const reconnectButton = document.createElement("button");
+        reconnectButton.className = "recovery-action";
+        reconnectButton.type = "button";
+        reconnectButton.textContent = "Reconnect this remote";
+        reconnectButton.addEventListener("click", () => {
+            runAction("/reconnect", `Starting reconnect for ${remote.name}...`, { remoteName: remote.name });
+        });
+        diagnosticSection.append(reconnectButton);
+    }
+    body.append(diagnosticSection);
+
+    const troubleshootingSection = createDrawerSection("Troubleshooting");
+    if (remote.status === "Healthy") {
+        const message = document.createElement("p");
+        message.className = "drawer-empty";
+        message.textContent = "No troubleshooting steps are needed while this remote is healthy.";
+        troubleshootingSection.append(message);
+    } else {
+        const steps = document.createElement("ol");
+        steps.className = "troubleshooting";
+        for (const step of Array.isArray(remote.troubleshooting) ? remote.troubleshooting : []) {
+            const item = document.createElement("li");
+            item.textContent = step;
+            steps.append(item);
+        }
+        troubleshootingSection.append(steps);
+    }
+    body.append(troubleshootingSection);
+
+    const logsSection = createDrawerSection("Recent logs");
+    const logData = currentStatus.logAnalysis || {};
+    const remoteEventHistory = Array.isArray(logData.history) ? logData.history : logData.recentEvents;
+    let remoteLogs = Array.isArray(remoteEventHistory)
+        ? remoteEventHistory.filter(event => event.remote === remote.name)
+            .sort((left, right) => Date.parse(right.lastObserved || right.timestamp) - Date.parse(left.lastObserved || left.timestamp))
+            .slice(0, 10)
+        : [];
+    if (!remoteLogs.length && logData.latestEvent?.remote === remote.name) {
+        remoteLogs = [logData.latestEvent];
+    } else if (!remoteLogs.length && logData.remote === remote.name && logData.latestError) {
+        remoteLogs = [{
+            severity: logData.category === "OAuth token" ? "Critical" : "Warning",
+            timestamp: logData.timestamp,
+            remote: logData.remote,
+            rawMessage: logData.latestError,
+            summary: logData.summary
+        }];
+    }
+    logsSection.append(renderEventList(remoteLogs, "No recent log entries for this remote."));
+    body.append(logsSection);
+
+    const historySection = createDrawerSection("Health history");
+    const history = (Array.isArray(currentStatus.activity) ? currentStatus.activity : [])
+        .filter(event => event.remote === remote.name)
+        .slice(0, 10);
+    if (remote.status === "Healthy") {
+        history.unshift({
+            timestamp: currentStatus.checkedAt,
+            message: "Currently healthy",
+            remote: remote.name,
+            severity: "Healthy"
+        });
+    } else if (!history.length) {
+        history.push({
+            timestamp: currentStatus.checkedAt,
+            message: remote.status || "Current health issue",
+            remote: remote.name,
+            severity: diagnostics.severity
+        });
+    }
+    historySection.append(renderActivityList(history, "No health history recorded yet."));
+    body.append(historySection);
+}
+
+function renderRemote(remote) {
+    const row = document.createElement("tr");
+    row.className = "remote-row";
+    row.tabIndex = 0;
+    row.setAttribute("role", "button");
+    row.setAttribute("aria-haspopup", "dialog");
+    row.setAttribute("aria-label", `Open ${remote.name || "cloud remote"} details`);
+
+    const nameCell = document.createElement("td");
+    nameCell.dataset.label = "Remote";
+    const nameGroup = document.createElement("div");
+    nameGroup.className = "remote-cell-name";
+    const badge = getBackendBadge(remote);
+    const icon = document.createElement("span");
+    icon.className = `backend-badge ${remote.backendType ? "" : "neutral"}`;
+    icon.textContent = badge.label;
+    icon.title = badge.detail;
+    icon.setAttribute("aria-label", badge.detail);
+    const name = document.createElement("div");
+    const nameText = document.createElement("strong");
+    nameText.textContent = remote.name || "Unnamed remote";
+    const backendText = document.createElement("small");
+    backendText.textContent = remote.backendType ? `Rclone backend · ${remote.backendType}` : "Backend not reported";
+    name.append(nameText, backendText);
+    nameGroup.append(icon, name);
+    nameCell.append(nameGroup);
+
+    const accessCell = document.createElement("td");
+    accessCell.dataset.label = "Access";
+    const access = getAccessDisplay(remote);
+    accessCell.append(makeStateValue(access.label, access.tone));
+
+    const mountCell = document.createElement("td");
+    mountCell.dataset.label = "Mount";
+    const mount = getMountDisplay(remote);
+    const mountContent = document.createElement("div");
+    mountContent.append(makeStateValue(mount.label, mount.tone));
+    if (remote.mount) {
+        const drive = document.createElement("small");
+        drive.className = "remote-cell-name";
+        drive.textContent = remote.mount;
+        mountContent.append(drive);
+    }
+    mountCell.append(mountContent);
+
+    const storageCell = document.createElement("td");
+    storageCell.dataset.label = "Storage";
+    const storage = document.createElement("div");
+    storage.className = "storage-cell";
+    const quotaStatus = String(remote.quotaStatus || "").toLowerCase();
+    const quota = remote.storage;
+    if (quotaStatus === "inconsistent" || quota?.consistent === false) {
+        const title = document.createElement("strong");
+        title.textContent = "Quota inconsistent";
+        storage.append(title);
+        const details = document.createElement("span");
+        details.textContent = "Provider values need review";
+        storage.append(details);
+    } else if (!quota || !Number.isFinite(Number(quota.total)) || Number(quota.total) <= 0 ||
+        quotaStatus === "unavailable") {
+        const title = document.createElement("strong");
+        title.textContent = "Quota unavailable";
+        storage.append(title);
+        const details = document.createElement("span");
+        details.textContent = "Access status is reported separately";
+        storage.append(details);
+    } else {
+        const total = Number(quota.total);
+        const used = Math.max(0, Number(quota.used) || 0);
+        const free = Number(quota.free);
+        const percent = Math.max(0, Math.min(100,
+            Number.isFinite(Number(quota.usagePercent)) ? Number(quota.usagePercent) : used / total * 100
+        ));
+        const title = document.createElement("strong");
+        title.textContent = `${percent.toFixed(1)}% used`;
+        const detail = document.createElement("span");
+        detail.textContent = `${formatBytes(used)} used · ${formatBytes(free)} free`;
+        const track = document.createElement("div");
+        track.className = "storage-track";
+        track.setAttribute("role", "img");
+        track.setAttribute("aria-label", `${formatBytes(used)} used of ${formatBytes(total)}`);
+        const fill = document.createElement("div");
+        fill.className = `storage-fill ${percent >= 90 ? "low" : ""}`;
+        fill.style.width = `${percent}%`;
+        track.append(fill);
+        storage.append(title, detail, track);
+    }
+    if (currentStatus?.inventoryStale || currentStatus?.snapshotStale) {
+        const lastKnown = document.createElement("span");
+        lastKnown.textContent = "Last known quota";
+        storage.append(lastKnown);
+    }
+    storageCell.append(storage);
+
+    const checkedCell = document.createElement("td");
+    checkedCell.dataset.label = "Last checked";
+    const checked = document.createElement("time");
+    checked.className = `last-checked ${currentStatus?.snapshotStale ? "stale" : ""}`;
+    const checkTimestamp = remote.lastCheckedAt || remote.lastCheck || currentStatus?.checkedAt;
+    checked.textContent = checkTimestamp ? formatTime(checkTimestamp) : "Not checked";
+    if (remote.lastCheckedAt) checked.dateTime = remote.lastCheckedAt;
+    checkedCell.append(checked);
+
+    row.append(nameCell, accessCell, mountCell, storageCell, checkedCell);
+    row.addEventListener("click", () => openRemoteDetails(remote.name));
+    row.addEventListener("keydown", event => {
+        if (event.target !== row || (event.key !== "Enter" && event.key !== " ")) return;
+        event.preventDefault();
+        openRemoteDetails(remote.name);
+    });
+    return row;
+}
+
+function renderRemoteInventory() {
+    if (!currentStatus || !Array.isArray(currentStatus.remotes)) return;
+    const query = document.getElementById("remote-search").value.trim().toLocaleLowerCase();
+    const remotes = currentStatus.remotes.filter(remote =>
+        !query || [remote.name, remote.remote, remote.backendType]
+            .some(value => String(value || "").toLocaleLowerCase().includes(query))
+    );
+    if (!remotes.length) {
+        const empty = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.className = "inventory-empty";
+        cell.colSpan = 5;
+        cell.textContent = currentStatus.remotes.length
+            ? "No remotes match your search."
+            : currentStatus.initialState === "missing-rclone"
+                ? "Rclone is not available yet. Install it or set rcloneExecutable in settings.json."
+                : currentStatus.initialState === "empty-inventory"
+                    ? "No remotes are configured. Select New Remote to get started."
+                    : "Waiting for the first health check.";
+        empty.append(cell);
+        remotesContainer.replaceChildren(empty);
+        return;
+    }
+    remotesContainer.replaceChildren(...remotes.map(renderRemote));
+}
+
+function renderNeedsAttention(data) {
+    const container = document.getElementById("attention-list");
+    const entries = document.createElement("div");
+    entries.className = "attention-list";
+    let activeCount = 0;
+
+    const addNote = (title, detail, tone = "information", actionText = "") => {
+        const item = document.createElement(actionText ? "button" : "div");
+        item.className = `attention-item ${tone}`;
+        if (actionText) item.type = "button";
+        const copy = document.createElement("span");
+        const heading = document.createElement("span");
+        heading.className = "attention-title";
+        heading.textContent = title;
+        const description = document.createElement("span");
+        description.className = "attention-detail";
+        description.textContent = redactDisplayedText(detail);
+        copy.append(heading, description);
+        item.append(copy);
+        if (actionText) {
+            const action = document.createElement("span");
+            action.className = "attention-state";
+            action.textContent = actionText;
+            item.append(action);
+        }
+        entries.append(item);
+        return item;
+    };
+
+    if (data.initialState === "missing-rclone") {
+        addNote("Rclone is not configured", "Install Rclone or set rcloneExecutable in settings.json.", "warning");
+        activeCount++;
+    } else if (data.initialState === "empty-inventory") {
+        addNote("No remotes configured", "Add a remote with Rclone config. Drive mappings are optional.", "information", "New Remote")
+            .addEventListener("click", () => runAction("/config", "Opening Rclone configuration..."));
+        activeCount++;
+    } else if (data.initialState === "first-check-in-progress") {
+        addNote("First check in progress", "The discovered remotes will appear as checked when the health check completes.", "information");
+    }
+
+    if (data.inventoryStale) {
+        const detail = data.lastSuccessfulInventoryAt
+            ? `Showing the last successful inventory from ${formatTime(data.lastSuccessfulInventoryAt)}. ${data.discoveryError || "Discovery failed."}`
+            : data.discoveryError || "No successful inventory is available yet.";
+        addNote("Remote inventory is stale", detail, "warning");
+        activeCount++;
+    } else if (data.snapshotStale) {
+        const statusDetail = data.apiUnavailable
+            ? "The API connection is unavailable; cached health data is being shown."
+            : data.checkFailed
+                ? "The API is reachable, but the latest health check failed."
+                : "The API is reachable, but this health snapshot is stale.";
+        addNote(
+            data.apiUnavailable ? "API connection unavailable" : "Health snapshot is stale",
+            `${statusDetail} Last successful check: ${data.checkedAt ? formatTime(data.checkedAt) : "not yet completed"}.`,
+            "warning"
+        );
+        activeCount++;
+    }
+
+    const attentionRemotes = (Array.isArray(data.remotes) ? data.remotes : []).filter(remote => {
+        if (remote.status === "Unchecked") return false;
+        return remote.status !== "Healthy" ||
+            String(remote.accessStatus || "").toLowerCase() === "unavailable" ||
+            remote.mounted === false ||
+            ["unavailable", "missing"].includes(String(remote.mountStatus || "").toLowerCase());
+    });
+    for (const remote of attentionRemotes) {
+        const diagnostics = getDiagnostics(remote);
+        const tone = diagnostics.severity === "Warning" ? "warning" : "critical";
+        const item = addNote(remote.name, getProblemSummary(remote), tone, diagnostics.severity);
+        item.addEventListener("click", () => openRemoteDetails(remote.name));
+        activeCount++;
+    }
+
+    const recovery = data.recovery;
+    if (recovery && recovery.state) {
+        const recoveryTone = recovery.state === "failed" ? "critical" :
+            recovery.state === "recovered" ? "information" : "warning";
+        addNote(
+            recovery.remote ? `${recovery.remote} recovery · ${recovery.state}` : `Recovery · ${recovery.state}`,
+            recovery.message || "Recovery state updated.",
+            recoveryTone,
+            recovery.state
+        );
+        if (["started", "awaiting-sign-in", "verifying", "failed"].includes(recovery.state)) activeCount++;
+    }
+
+    if (!entries.childElementCount) {
+        const empty = document.createElement("p");
+        empty.className = "attention-empty";
+        empty.textContent = "All systems are operating normally.";
+        entries.append(empty);
+    }
+
+    document.getElementById("attention-count").textContent =
+        activeCount ? `${activeCount} item${activeCount === 1 ? "" : "s"}` : "No active issues";
+    container.replaceChildren(entries);
+}
+
+function getLogSeverity(event) {
+    const rawMessage = String(event?.rawMessage || event?.message || "");
+    if (/invalid_grant|token.{0,30}expired|expired.{0,30}token|authentication failed|unauthorized|permission denied|\b403\b|remote.{0,40}unreachable|unreachable.{0,40}remote|mountpoint.{0,80}(didn't become available|didn't became available|did not become available|not available|unavailable|failed)|mount.{0,40}(missing|not available|unavailable|failed)|drive.{0,40}(missing|not available|unavailable)|\bFATAL\b/i.test(rawMessage)) {
+        return "Critical";
+    }
+    if (/symlink.{0,60}not supported|not supported.{0,60}symlink|symbolic link.{0,60}not supported/i.test(rawMessage)) {
+        return "Information";
+    }
+    if (/timeout|timed out|retry(?:ing|ies)?|retry attempt|degraded connectivity|connectivity.{0,30}degraded|\bWARN(ING)?\b|\bERROR\b/i.test(rawMessage)) {
+        return "Warning";
+    }
+    const severity = String(event?.severity || "").toLowerCase();
+    return severity === "critical" ? "Critical" :
+        severity === "warning" ? "Warning" :
+            severity === "healthy" ? "Healthy" : "Information";
+}
+
+function isRoutineLogEvent(event) {
+    const rawMessage = String(event?.rawMessage || event?.message || "");
+    return /vfs cache.{0,80}(clean|cleanup)|cache.{0,80}(clean|cleanup)|upload(?:ed)?\b.{0,60}(complete|completed|success)|\b(?:copied|uploaded)\b.{0,60}\b(?:complete|completed|successfully)\b|mount.{0,60}(started|stopped|starting|stopping|mounted|unmounted)|(?:started|stopped).{0,40}mount|background.{0,40}(maintenance|cleanup|task)|\bmaintenance\b/i.test(rawMessage);
+}
+
+function getCriticalLogCategory(event) {
+    const rawMessage = String(event?.rawMessage || "");
+    if (/invalid_grant|token.{0,30}expired|expired.{0,30}token/i.test(rawMessage)) return "OAuth token";
+    if (/authentication failed|unauthorized/i.test(rawMessage)) return "Authentication";
+    if (/permission denied|\b403\b/i.test(rawMessage)) return "Permission";
+    if (/mountpoint|mount.{0,40}(missing|not available|unavailable|failed)|drive.{0,40}(missing|not available|unavailable)/i.test(rawMessage)) return "Mount";
+    if (/remote.{0,40}unreachable|unreachable.{0,40}remote/i.test(rawMessage)) return "Remote unreachable";
+    if (/\bFATAL\b/i.test(rawMessage)) return "Rclone failure";
+    return event?.category || "";
+}
+
+function getCriticalLogSummary(event) {
+    const remote = event?.remote || "Rclone";
+    const category = getCriticalLogCategory(event);
+    if (category === "OAuth token") return `${remote} is offline because its OAuth token may have expired.`;
+    if (category === "Authentication") return `${remote} may need authentication recovery.`;
+    if (category === "Permission") return `${remote} reported an access or permission failure.`;
+    if (category === "Mount") return `${remote} is unavailable because its mount is missing or unavailable.`;
+    if (category === "Remote unreachable") return `${remote} is unreachable.`;
+    if (category === "Rclone failure") return `${remote} reported a fatal Rclone failure.`;
+    return event?.summary || `${remote} reported a critical Rclone failure.`;
+}
+
+function renderLogAnalysis(analysis) {
+    const data = analysis && typeof analysis === "object" ? analysis : {};
+    const recentEvents = Array.isArray(data.recentEvents) ? data.recentEvents : [];
+    const historyEvents = Array.isArray(data.history) ? data.history : [];
+    const events = recentEvents.length ? recentEvents : historyEvents;
+    const legacyEvent = data.latestError
+        ? {
+            rawMessage: data.latestError,
+            remote: data.remote,
+            timestamp: data.timestamp,
+            category: data.category,
+            summary: data.summary
+        }
+        : null;
+    const candidates = [
+        data.latestCriticalEvent,
+        ...events,
+        data.latestEvent,
+        legacyEvent
+    ].filter(candidate => candidate && !isLogEventResolved(candidate));
+    const event = candidates.find(candidate => getLogSeverity(candidate) === "Critical");
+    const latestWarning = [
+        data.latestWarningEvent,
+        ...events
+    ].find(candidate => candidate && !isLogEventResolved(candidate) &&
+        getLogSeverity(candidate) === "Warning");
+    const hasRoutineMaintenance = [data.latestInformationEvent, ...events].filter(Boolean).some(candidate =>
+        getLogSeverity(candidate) === "Information" && isRoutineLogEvent(candidate)
+    );
+    const rawMessage = event?.rawMessage || "";
+    const severityContainer = document.getElementById("log-severity");
+    const meta = document.getElementById("log-meta");
+    severityContainer.replaceChildren();
+    meta.replaceChildren();
+
+    if (!event) {
+        document.getElementById("log-summary").textContent = latestWarning
+            ? "Recent warnings are listed in the activity timeline."
+            : hasRoutineMaintenance
+                ? "Routine maintenance activity detected."
+                : "All systems operating normally.";
+        document.getElementById("log-message").textContent = latestWarning
+            ? "Warning details are available in the activity timeline."
+            : "No critical Rclone issues detected.";
+        return;
+    }
+
+    document.getElementById("log-summary").textContent = getCriticalLogSummary(event);
+    const badge = document.createElement("span");
+    badge.className = "log-severity critical";
+    badge.textContent = "Severity: Critical";
+    severityContainer.append(badge);
+
+    for (const value of [
+        event.remote ? `Remote: ${event.remote}` : "",
+        getCriticalLogCategory(event) || data.category && data.category !== "None"
+            ? `Category: ${getCriticalLogCategory(event) || data.category}`
+            : "",
+        event.timestamp || data.timestamp ? `Time: ${formatTime(event.timestamp || data.timestamp)}` : ""
+    ].filter(Boolean)) {
+        const item = document.createElement("span");
+        item.textContent = value;
+        meta.append(item);
+    }
+
+    document.getElementById("log-message").textContent = rawMessage || "Critical event details are unavailable.";
+}
+
+function renderActivity(events) {
+    const list = document.getElementById("activity-list");
+    const recentLogEvents = Array.isArray(currentStatus?.logAnalysis?.recentEvents)
+        ? currentStatus.logAnalysis.recentEvents
+        : [];
+    const historyLogEvents = Array.isArray(currentStatus?.logAnalysis?.history)
+        ? currentStatus.logAnalysis.history
+        : [];
+    const storedLogEvents = recentLogEvents.length ? recentLogEvents : historyLogEvents;
+    const logEvents = storedLogEvents.length
+        ? storedLogEvents
+            .filter(event => getLogSeverity(event) === "Warning" && !isLogEventResolved(event))
+            .map(event => ({
+                timestamp: event.lastObserved || event.timestamp,
+                message: event.summary,
+                remote: event.remote,
+                severity: "Warning",
+                count: event.count
+            }))
+        : [];
+    const allLogEvents = [...recentLogEvents, ...historyLogEvents];
+    const activeActivity = (Array.isArray(events) ? events : []).filter(activity => {
+        const message = String(activity.message || "").trim().toLowerCase();
+        return !allLogEvents.some(event => isLogEventResolved(event) &&
+            event.remote === activity.remote &&
+            [event.summary, event.rawMessage].some(value =>
+                String(value || "").trim().toLowerCase() === message
+            ));
+    });
+    const combinedEvents = [...logEvents, ...activeActivity];
+    const seenEvents = new Set();
+    const timelineEvents = combinedEvents
+        .filter(event => {
+            const key = `${event.remote || ""}|${event.message || ""}`;
+            if (seenEvents.has(key)) return false;
+            seenEvents.add(key);
+            return true;
+        })
+        .sort((left, right) => Date.parse(right.timestamp) - Date.parse(left.timestamp));
+    if (!timelineEvents.length) {
+        const empty = document.createElement("li");
+        empty.className = "empty";
+        empty.textContent = "No activity events recorded yet.";
+        list.replaceChildren(empty);
+        return;
+    }
+
+    const entries = timelineEvents.slice(0, 8).map(event => {
+        const item = document.createElement("li");
+        item.className = "activity-item";
+        const eventText = String(event.message || "").toLowerCase();
+        item.dataset.severity = event.severity === "Critical" ? "critical" :
+            event.severity === "Warning" ? "warning" :
+                event.severity === "Healthy" || eventText.includes("recover") ? "healthy" :
+            /token expired|authentication failed|permission denied/.test(eventText) ? "critical" :
+                /mount|timeout|offline|recovery suggested/.test(eventText) ? "warning" : "information";
+        const time = document.createElement("time");
+        time.className = "activity-time";
+        time.textContent = formatTime(event.timestamp);
+        if (event.timestamp) time.dateTime = event.timestamp;
+        const content = document.createElement("div");
+        const message = document.createElement("div");
+        message.className = "activity-message";
+        message.textContent = redactDisplayedText(event.message || "Status updated");
+        content.append(message);
+        if (Number(event.count) > 1) {
+            const occurrences = document.createElement("span");
+            occurrences.className = "activity-remote";
+            occurrences.textContent = `${event.count} occurrences · last observed ${formatTime(event.timestamp)}`;
+            content.append(occurrences);
+        }
+        if (event.remote) {
+            const remote = document.createElement("span");
+            remote.className = "activity-remote";
+            remote.textContent = event.remote;
+            content.append(remote);
+        }
+        item.append(time, content);
+        return item;
+    });
+    list.replaceChildren(...entries);
+}
+
+function getDashboardInsight(data, issues) {
+    if (data.apiUnavailable) return "The API connection is unavailable. Showing last-known results.";
+    if (data.checkFailed) return "The API is reachable, but the latest health check failed. Showing last-known results.";
+    if (data.inventoryStale) return "Remote discovery failed. The last successful inventory is shown as stale.";
+    if (data.initialState === "missing-rclone") return "Install Rclone or configure its executable path to begin monitoring.";
+    if (data.initialState === "empty-inventory") return "No remotes are configured. Add a remote to get started.";
+    if (data.initialState === "first-check-in-progress") return "The first health check is in progress.";
+    if (data.snapshotStale) return "The last health snapshot is stale. Run a health check to refresh access and mount status.";
+    if (data.insight) return data.insight;
+
+    const remotes = data.remotes;
+    const authIssue = remotes.find(remote => ["oauth_expired", "authentication_failed", "authentication_problem"].includes(remote.problemCategory));
+    if (authIssue) return `${authIssue.name} requires OAuth reauthentication.`;
+    if (issues === 1) return `${remotes.find(remote => remote.status !== "Healthy")?.name || "One cloud service"} is offline.`;
+    if (issues > 1) return "One or more cloud services are offline.";
+
+    const latestEvent = [
+        data.logAnalysis?.latestCriticalEvent,
+        data.logAnalysis?.latestEvent,
+        ...(Array.isArray(data.logAnalysis?.recentEvents) ? data.logAnalysis.recentEvents : []),
+        ...(Array.isArray(data.logAnalysis?.history) ? data.logAnalysis.history : [])
+    ].find(event => event && getLogSeverity(event) === "Critical" && !isLogEventResolved(event));
+    if (latestEvent && ["OAuth token", "Authentication"].includes(getCriticalLogCategory(latestEvent))) {
+        return "Recent failures suggest authentication issues.";
+    }
+
+    const lowStorage = remotes.find(remote => {
+        const storage = remote.storage;
+        return remote.status === "Healthy" && storage && storage.consistent !== false &&
+            Number(storage.total) > 0 && Number(storage.free) >= 0 &&
+            Number(storage.free) / Number(storage.total) <= 0.1;
+    });
+    if (lowStorage) return `${lowStorage.name} storage capacity is running low.`;
+    return "All cloud services are healthy.";
+}
+
+function updateCachedLabels(cached, checkedAt = currentStatus?.checkedAt) {
+    const suffix = cached ? " (last known)" : "";
+    document.getElementById("healthy-label").textContent = `Healthy remotes${suffix}`;
+    document.getElementById("issues-label").textContent = `Issues${suffix}`;
+    document.getElementById("total-label").textContent = `Total remotes${suffix}`;
+    document.getElementById("health-score-label").textContent = `Cloud health score${suffix}`;
+    document.getElementById("header-health-label").textContent = cached ? "Cloud Health · Last known" : "Cloud Health";
+    document.getElementById("attention-heading").textContent =
+        cached ? "Needs attention (last-known results)" : "Needs attention";
+    document.getElementById("last-check").textContent = cached
+        ? `Last successful check: ${checkedAt ? formatTime(checkedAt) : "unknown"}`
+        : `Last check: ${currentStatus?.lastCheck || "unknown"}`;
+}
+
+function showLastKnownResults(apiUnavailable, checkFailed = false) {
+    if (!currentStatus) {
+        const statusPanel = document.getElementById("current-status");
+        statusPanel.dataset.state = "warning";
+        document.getElementById("current-status-text").textContent = checkFailed
+            ? "Health check failed · API reachable"
+            : "API unavailable";
+        document.getElementById("insight").textContent = checkFailed
+            ? "The API is reachable, but the health check failed. No cached result is available."
+            : "The API connection is unavailable, and no cached health result is available.";
+        return false;
+    }
+    currentStatus = {
+        ...currentStatus,
+        snapshotStale: true,
+        apiUnavailable,
+        checkFailed
+    };
+    updateCachedLabels(true, currentStatus.checkedAt);
+    const statusPanel = document.getElementById("current-status");
+    statusPanel.dataset.state = "warning";
+    document.getElementById("current-status-text").textContent = apiUnavailable
+        ? "API unavailable · Last known"
+        : "Check failed · Last known";
+    document.getElementById("insight").textContent =
+        getDashboardInsight(currentStatus, Number(currentStatus.issues) || 0);
+    renderNeedsAttention(currentStatus);
+    renderRemoteInventory();
+    renderLogAnalysis(currentStatus.logAnalysis);
+    renderActivity(currentStatus.activity);
+    if (remoteDrawer.open && selectedRemoteName) renderRemoteDrawer();
+    return true;
+}
+
+async function loadStatus() {
+    if (statusLoadInProgress) return;
+    statusLoadInProgress = true;
+
+    try {
+        const response = await fetch("/status", { cache: "no-store" });
+        if (!response.ok) throw new Error(`Status request failed (${response.status}).`);
+        const data = await response.json();
+        if (!Array.isArray(data.remotes)) throw new Error("Status data has an invalid remote list.");
+        currentStatus = { ...data, apiUnavailable: false, checkFailed: false };
+
+        const healthy = data.remotes.filter(remote => remote.status === "Healthy").length;
+        const unchecked = data.remotes.filter(remote => remote.status === "Unchecked").length;
+        const issues = Number.isFinite(Number(data.issues))
+            ? Number(data.issues)
+            : data.remotes.filter(remote => remote.status !== "Healthy" && remote.status !== "Unchecked").length;
+        const hasPercentage = data.healthPercentage !== null && data.healthPercentage !== undefined &&
+            Number.isFinite(Number(data.healthPercentage));
+        const percentage = hasPercentage
+            ? Number(data.healthPercentage)
+            : data.remotes.length ? (healthy / data.remotes.length) * 100 : 0;
+        document.getElementById("healthy").textContent = healthy;
+        const issuesElement = document.getElementById("issues");
+        issuesElement.textContent = issues;
+        issuesElement.className = `summary-value ${issues ? "bad" : "good"}`;
+        document.getElementById("total").textContent = data.remotes.length;
+        document.getElementById("health-score").textContent = data.healthScore || `${healthy}/${data.remotes.length} Online`;
+        document.getElementById("header-health").textContent = data.healthScore || `${healthy}/${data.remotes.length} Online`;
+        document.getElementById("cloud-count").textContent = `${data.remotes.length} clouds monitored`;
+        document.getElementById("health-percent").textContent = hasPercentage
+            ? `${percentage.toFixed(percentage % 1 ? 1 : 0)}%`
+            : unchecked ? "—" : `${percentage.toFixed(percentage % 1 ? 1 : 0)}%`;
+        const gauge = document.getElementById("health-gauge");
+        gauge.style.setProperty("--health-angle", `${Math.max(0, Math.min(100, hasPercentage ? percentage : 0)) * 3.6}deg`);
+        gauge.setAttribute("aria-label", `Cloud health ${percentage.toFixed(1)} percent`);
+        document.getElementById("insight").textContent = getDashboardInsight(data, issues);
+        document.getElementById("remote-count").textContent = `${data.remotes.length} configured`;
+
+        const checkedAt = Date.parse(data.checkedAt);
+        const ageSeconds = Number.isFinite(checkedAt) ? Math.max(0, (Date.now() - checkedAt) / 1000) : null;
+        const freshness = document.getElementById("freshness");
+        const isStale = Boolean(data.inventoryStale || data.snapshotStale ||
+            (ageSeconds !== null && ageSeconds > 13 * 60));
+        updateCachedLabels(isStale, data.checkedAt);
+        freshness.textContent = ageSeconds === null
+            ? data.initialState === "first-check-in-progress" ? "First check in progress" : ""
+            : isStale
+                ? data.inventoryStale ? "Inventory stale" : "Health snapshot stale"
+                : "Status is current";
+        const currentStatusPanel = document.getElementById("current-status");
+        const currentStatusText = document.getElementById("current-status-text");
+        currentStatusText.textContent = isStale
+            ? "API reachable · Last known"
+            : issues ? "Attention Required" : "Operational";
+        currentStatusPanel.dataset.state = isStale ? "warning" : issues ? "issue" : "healthy";
+        showNotice(
+            data.initialState === "missing-rclone"
+                ? "Rclone is not available. Install it or set its path in settings.json."
+                : data.initialState === "empty-inventory"
+                    ? "No remotes are configured. Add one with New Remote."
+                    : isStale
+                ? `API is reachable. Showing last-known results from ${data.checkedAt ? formatTime(data.checkedAt) : "an unknown check time"}. ${
+                    data.discoveryError
+                        ? redactDisplayedText(data.discoveryError)
+                        : "The health snapshot is stale; run a health check to refresh it."
+                }`
+                : data.initialState === "first-check-in-progress" || unchecked
+                    ? "A health check is in progress. Unchecked remotes are not counted as failures."
+                : issues
+                    ? `${issues} remote${issues === 1 ? "" : "s"} need attention.`
+                    : "All configured remotes are healthy.",
+            isStale ? "error" : issues ? "error" : "success"
+        );
+
+        renderNeedsAttention(data);
+        renderRemoteInventory();
+        renderLogAnalysis(data.logAnalysis);
+        renderActivity(data.activity);
+        if (remoteDrawer.open && selectedRemoteName) renderRemoteDrawer();
+        scheduleAutomaticRefresh(data.nextAutomaticCheckAt);
+        if (data.recovery && ["started", "awaiting-sign-in", "verifying"].includes(data.recovery.state)) {
+            recoveryMonitorUntil = Math.max(recoveryMonitorUntil, Date.now() + 15 * 60 * 1000);
+            scheduleRecoveryRefresh(data.recovery.actionId);
+        } else if (recoveryRefreshTimer !== null) {
+            clearTimeout(recoveryRefreshTimer);
+            recoveryRefreshTimer = null;
+        }
+    } catch (error) {
+        const hasCachedStatus = showLastKnownResults(true);
+        showNotice(
+            hasCachedStatus
+                ? `API connection failed. Showing last-known results from ${
+                    currentStatus.checkedAt ? formatTime(currentStatus.checkedAt) : "an unknown check time"
+                }. ${redactDisplayedText(error.message)}`
+                : `API connection failed: ${redactDisplayedText(error.message)} Start start-api.ps1 from the Control Centre folder.`,
+            "error"
+        );
+        scheduleAutomaticRefresh();
+    } finally {
+        statusLoadInProgress = false;
+    }
+}
+
+function scheduleRecoveryRefresh(actionId = "", delay = 20000) {
+    if (recoveryRefreshTimer !== null) clearTimeout(recoveryRefreshTimer);
+    recoveryRefreshTimer = setTimeout(() => refreshRecoveryState(actionId), delay);
+}
+
+async function refreshRecoveryState(actionId = "") {
+    try {
+        const response = await fetch("/status", { cache: "no-store" });
+        if (!response.ok) throw new Error(`Recovery status request failed (${response.status}).`);
+        const data = await response.json();
+        const previousRecovery = currentStatus?.recovery;
+        const recovery = data.recovery || null;
+        if (currentStatus) currentStatus.recovery = recovery;
+        renderNeedsAttention(currentStatus || data);
+
+        const matchesAction = !actionId || !recovery?.actionId || recovery.actionId === actionId;
+        const active = matchesAction && recovery &&
+            ["started", "awaiting-sign-in", "verifying"].includes(recovery.state);
+        if (active && Date.now() < recoveryMonitorUntil) {
+            scheduleRecoveryRefresh(recovery.actionId || actionId);
+            return;
+        }
+
+        const finished = recovery && ["recovered", "failed"].includes(recovery.state) &&
+            (!previousRecovery || previousRecovery.actionId !== recovery.actionId ||
+                previousRecovery.state !== recovery.state);
+        if (finished) {
+            showNotice(recovery.message || `Recovery ${recovery.state}.`, recovery.state === "recovered" ? "success" : "error");
+            await loadStatus();
+        } else if (Date.now() >= recoveryMonitorUntil) {
+            recoveryRefreshTimer = null;
+        } else {
+            scheduleRecoveryRefresh(actionId);
+        }
+    } catch (error) {
+        showNotice(`${redactDisplayedText(error.message)} Recovery status could not be refreshed.`, "error");
+        if (Date.now() < recoveryMonitorUntil) scheduleRecoveryRefresh(actionId, 30000);
+    }
+}
+
+async function runAction(path, progressMessage, payload = null) {
+    buttons.forEach(button => { button.disabled = true; });
+    showNotice(progressMessage);
+    let apiResponded = false;
+
+    try {
+        const options = { method: "POST" };
+        if (payload) {
+            options.headers = { "Content-Type": "application/json" };
+            options.body = JSON.stringify(payload);
+        }
+        const response = await fetch(path, options);
+        apiResponded = true;
+        const result = await response.json();
+        if (!response.ok || !result.ok) {
+            throw new Error(result.message || `Request failed (${response.status}).`);
+        }
+        if (path === "/health") {
+            showNotice(result.message, "success");
+            await loadStatus();
+        } else if (path === "/restart" || path === "/reconnect") {
+            recoveryMonitorUntil = Date.now() + 15 * 60 * 1000;
+            showNotice(result.message, "success");
+            scheduleRecoveryRefresh(result.actionId || "", 2000);
+        } else if (path === "/oauth") {
+            recoveryMonitorUntil = Date.now() + 15 * 60 * 1000;
+            showNotice(result.message, "success");
+            scheduleRecoveryRefresh("", 20000);
+        } else {
+            showNotice(result.message, "success");
+        }
+    } catch (error) {
+        if (apiResponded && path === "/health") {
+            await loadStatus();
+            const hasCachedStatus = showLastKnownResults(false, true);
+            showNotice(
+                hasCachedStatus
+                    ? `The API is reachable, but the health check failed. Showing last-known results from ${
+                        currentStatus.checkedAt ? formatTime(currentStatus.checkedAt) : "an unknown check time"
+                    }. ${redactDisplayedText(error.message)}`
+                    : `The API is reachable, but the health check failed: ${redactDisplayedText(error.message)}`,
+                "error"
+            );
+        } else {
+            showNotice(
+                apiResponded
+                    ? `The API is reachable, but the request failed: ${redactDisplayedText(error.message)}`
+                    : `API connection failed: ${redactDisplayedText(error.message)} Check that the local API is running.`,
+                "error"
+            );
+            if (!apiResponded) showLastKnownResults(true);
+        }
+    } finally {
+        buttons.forEach(button => { button.disabled = false; });
+    }
+}
+
+document.getElementById("health-button").addEventListener("click", () => {
+    runAction("/health", "Running health checks...");
+});
+document.getElementById("restart-button").addEventListener("click", () => {
+    runAction("/restart", "Requesting mount restart...");
+});
+document.getElementById("oauth-button").addEventListener("click", () => {
+    runAction("/oauth", "Opening OAuth recovery...");
+});
+document.getElementById("new-remote-button").addEventListener("click", () => {
+    runAction("/config", "Opening Rclone configuration...");
+});
+document.getElementById("remote-search").addEventListener("input", renderRemoteInventory);
+document.getElementById("drawer-close").addEventListener("click", () => remoteDrawer.close());
+remoteDrawer.addEventListener("click", event => {
+    if (event.target === remoteDrawer) remoteDrawer.close();
+});
+remoteDrawer.addEventListener("close", () => {
+    selectedRemoteName = null;
+});
+
+loadStatus();
+</script>
+</body>
+</html>

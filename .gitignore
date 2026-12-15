@@ -1,0 +1,48 @@
+# Per-user configuration, credentials, snapshots, logs, and recovery state
+settings.json
+mounts.json
+status.json
+notification-state.json
+recovery-state.json
+logs/
+*.log
+*.lock
+*.tmp
+*.bak
+rclone.conf
+rclone.conf.*
+**/rclone.conf
+**/rclone.conf.*
+.env
+.env.*
+*credentials*.json
+*client_secret*.json
+*.token
+*.credentials
+*.pem
+*.pfx
+*.key
+
+# Preserve sanitized example configuration in source control.
+!*.example.json
+
+# Local Rclone binaries and generated release output
+rclone.exe
+rclone-v*-windows-amd64/
+MissionControl.Desktop.exe
+dist/
+release/
+*.zip
+*.7z
+*.msi
+*.dll
+*.pdb
+bin/
+obj/
+node_modules/
+
+# Editor and operating-system files
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

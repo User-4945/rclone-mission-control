@@ -1,0 +1,11 @@
+{
+  "rcloneExecutable": "",
+  "logDirectory": "logs",
+  "unattendedRecovery": false,
+  "mountOptions": [
+    "--network-mode",
+    "--vfs-cache-mode=writes",
+    "--dir-cache-time=24h",
+    "--no-console"
+  ]
+}
