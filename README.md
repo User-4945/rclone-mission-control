@@ -4,17 +4,36 @@
 
 Rclone Mission Control is a local Windows desktop operations centre for checking configured Rclone remotes, reviewing quota and logs, and optionally restarting explicitly managed drive mounts. Its resizable WPF window embeds the existing dashboard with WebView2; the same dashboard remains available at localhost for troubleshooting. Remote names are discovered from the colocated `rclone.exe`.
 
-> **Preview release:** `v0.1.0-preview`. This is an early Windows release. Monitoring works without drive mappings or WinFsp. Health checks do not restart mounts or reconnect accounts. Recovery requires an operator action.
+> **Preview release:** `v0.1.5-alpha`. This is an early Windows release. Monitoring works without drive mappings or WinFsp. Health checks do not restart mounts or reconnect accounts. Recovery requires an operator action.
 
-## Windows desktop preview
+**IMPORTANT!**
+Rclone Mission Control is an independent project.
+It requires an existing Rclone installation.
+Monitoring does not require WinFsp or drive mappings.
+Recovery and mount management require explicit user action.
+The local API must not be exposed to external networks.
 
-[Download the v0.1.0 EXE installer](https://github.com/User-4945/rclone-mission-control/releases/download/v0.1.0/Rclone-Mission-Control-v0.1.0-Setup.exe) · [Optional portable ZIP](https://github.com/User-4945/rclone-mission-control/releases/download/v0.1.0/Rclone-Mission-Control-v0.1.0.zip)
 
-Run the EXE, select the folder containing your existing rclone.exe, then open Rclone Mission Control from the Start menu. The app opens in its own window. For the ZIP, extract it and run MissionControlSetup.bat from the extracted folder.
+## Downloads
+
+- [Latest Release](https://github.com/User-4945/rclone-mission-control/releases/latest)
+- [All Releases](https://github.com/User-4945/rclone-mission-control/releases)
+
+Stable releases are recommended for most users. Alpha and beta releases may contain unfinished functionality.
 
 For upgrades, close the desktop window, run the new installer against the same folder, and leave **Keep saved drive mappings** selected. The installer preserves the existing rclone executable, config, Mission Control settings, drive mappings, logs, and snapshots. Refreshing the remote list discovers new remotes without writing mount preferences. To change drive letters deliberately, clear the preserve option and review the choices before applying.
 
 Use **About → Check for updates** to find the newest eligible Windows EXE installer. Enable **Include pre-release downloads** to check for beta builds. The About page shows the installed version and links to the project contributors. Download and run the installer manually. **Settings → Appearance** offers System, Light, and Dark.
+
+## Quick Start
+
+1. Install Rclone and configure at least one remote.
+2. Download the latest Rclone Mission Control installer from the Releases page.
+3. Run the installer and select the folder containing `rclone.exe`.
+4. Launch Rclone Mission Control from the Start menu.
+5. Run a health check and review the detected remotes.
+
+For advanced setup, drive mappings, diagnostics, and troubleshooting, see the sections below.
 
 ### Desktop screenshots
 
@@ -23,6 +42,19 @@ These screenshots show the previous desktop preview with sample remotes only.
 | Light | Dark |
 | --- | --- |
 | ![Mission Control Light theme with radar icon and sample remotes](docs/screenshots/desktop-light.png) | ![Mission Control Dark theme with radar icon and sample remotes](docs/screenshots/desktop-dark.png) |
+
+## Key Features
+
+- Windows desktop dashboard
+- Dynamic Rclone remote discovery
+- Health checks and diagnostics
+- Access, mount, quota, and inventory monitoring
+- OAuth recovery workflows
+- Mission Insights dashboard
+- Log analysis and activity history
+- Optional Windows drive mapping management
+- Local-only architecture with no cloud service dependency
+- Preserves settings and mappings during upgrades
 
 ## What it includes
 
@@ -245,6 +277,36 @@ When reporting a preview issue, include:
 
 See the [v0.1.0-preview release notes](./docs/release-notes-v0.1.0-preview.md) and [roadmap](./docs/roadmap.md).
 
+## Who Is This For?
+
+Rclone Mission Control is designed for users who:
+
+- Manage multiple Rclone remotes
+- Use Windows drive mounts
+- Want visibility into remote health
+- Need help diagnosing authentication or mount issues
+- Want a central dashboard for monitoring Rclone activity
+
+It is intended as a companion application for Rclone rather than a replacement.
+
+## Feedback and Bug Reports
+
+Found a bug or have a feature suggestion?
+
+[Open a GitHub Issue](https://github.com/User-4945/rclone-mission-control/issues)
+
+Please include:
+- Mission Control version
+- Windows version
+- Rclone version
+- Steps to reproduce
+- Relevant error messages
+- Redacted diagnostics, if appropriate
+
+Never share Rclone credentials or authentication tokens.
+
 ## License
 
 MIT. See [LICENSE](./LICENSE).
+
+Rclone Mission Control is an independent monitoring, diagnostics, and recovery companion for Rclone. It is not affiliated with, endorsed by, sponsored by, or maintained by the Rclone project or its contributors. Rclone is a separate project with its own maintainers, community, and documentation.
