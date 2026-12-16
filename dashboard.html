@@ -691,6 +691,8 @@ h2, h3, h1, .current-status strong, .summary-value, .remote-name { color: var(--
 .mission-mark { width: 28px; height: 28px; color: var(--accent-ink); }
 .eyebrow { font-size: .7rem; color: var(--accent-ink); letter-spacing: .09em; }
 .mission-footer { margin-top: 8px; }
+.overall-insight { border-left: 4px solid var(--accent-fill); }
+.overall-insight p { max-width: 90ch; }
 .overall-insight { flex: 1; }
 .current-status, .overall-insight, .attention-item, .diagnostic-item,
 .log-message, .inventory-empty, .drawer-inner {
@@ -827,7 +829,7 @@ button:focus-visible, input:focus-visible, .remote-row:focus-visible {
         <div id="notice" role="status" aria-live="polite">Connecting to the local control service...</div>
         <div class="mission-footer">
             <div class="insight overall-insight" aria-live="polite">
-                <p><span class="insight-title">Overall Insight</span><br><span id="insight">Waiting for the first health check.</span></p>
+                <p><span class="insight-title">Health insights</span><br><span id="insight">Waiting for the first health check.</span></p>
             </div>
         </div>
     </header>
@@ -1055,7 +1057,7 @@ function getMountDisplay(remote) {
     if (remote.mounted === true || remote.mountStatus === "available") {
         return { label: "Available", tone: "good" };
     }
-    if (remote.mounted === false || remote.mountStatus === "unavailable" || remote.mountStatus === "missing") {
+    if (remote.mounted === false || remote.mountStatus === "unavailable" || remote.mountStatus === "unavailable") {
         return { label: "Unavailable", tone: "bad" };
     }
     return { label: "Not checked", tone: "unknown" };
@@ -1854,32 +1856,35 @@ function getDashboardInsight(data, issues) {
     if (data.initialState === "empty-inventory") return "No remotes are configured. Add a remote to get started.";
     if (data.initialState === "first-check-in-progress") return "The first health check is in progress.";
     if (data.snapshotStale) return "The last health snapshot is stale. Run a health check to refresh access and mount status.";
-    if (data.insight) return data.insight;
-
     const remotes = data.remotes;
-    const authIssue = remotes.find(remote => ["oauth_expired", "authentication_failed", "authentication_problem"].includes(remote.problemCategory));
-    if (authIssue) return `${authIssue.name} requires OAuth reauthentication.`;
-    if (issues === 1) return `${remotes.find(remote => remote.status !== "Healthy")?.name || "One cloud service"} is offline.`;
-    if (issues > 1) return "One or more cloud services are offline.";
+    if (!remotes.length) return "No remotes are configured. Select New Remote to begin monitoring.";
 
-    const latestEvent = [
-        data.logAnalysis?.latestCriticalEvent,
-        data.logAnalysis?.latestEvent,
-        ...(Array.isArray(data.logAnalysis?.recentEvents) ? data.logAnalysis.recentEvents : []),
-        ...(Array.isArray(data.logAnalysis?.history) ? data.logAnalysis.history : [])
-    ].find(event => event && getLogSeverity(event) === "Critical" && !isLogEventResolved(event));
-    if (latestEvent && ["OAuth token", "Authentication"].includes(getCriticalLogCategory(latestEvent))) {
-        return "Recent failures suggest authentication issues.";
+    const auth = remotes.filter(remote => /^(oauth|authentication)/.test(remote.problemCategory || ""));
+    const missingMount = remotes.filter(remote =>
+        remote.mountStatus === "unavailable" || remote.problemCategory === "mount_missing");
+    const lowStorage = remotes.filter(({storage}) => storage && storage.consistent !== false &&
+        Number(storage.total) > 0 && storage.free != null && Number(storage.free) >= 0 &&
+        Number(storage.free) / Number(storage.total) <= 0.1);
+    const other = remotes.filter(remote =>
+        remote.status !== "Healthy" && !auth.includes(remote) && !missingMount.includes(remote));
+    const describe = (items, single, plural) => items.length === 1
+        ? items[0].name + " " + single
+        : items.length + " remotes " + plural;
+
+    const observations = [];
+    if (auth.length) observations.push(describe(auth, "has an authentication issue.", "have authentication issues."));
+    if (missingMount.length) observations.push(describe(missingMount, "has a missing mount.", "have missing mounts."));
+    if (other.length) observations.push(describe(other, "needs an access check.", "need an access check."));
+    if (lowStorage.length) observations.push(describe(lowStorage, "has 10% free space or less.", "have 10% free space or less."));
+
+    if (observations.length) {
+        const next = auth.length ? "Review the affected remote before reconnecting."
+            : missingMount.length ? "Check the assigned drive before restarting mounts."
+            : other.length || issues ? "Open the affected remote for details."
+            : "Review storage in the remote inventory.";
+        return observations.join(" ") + " " + next;
     }
-
-    const lowStorage = remotes.find(remote => {
-        const storage = remote.storage;
-        return remote.status === "Healthy" && storage && storage.consistent !== false &&
-            Number(storage.total) > 0 && Number(storage.free) >= 0 &&
-            Number(storage.free) / Number(storage.total) <= 0.1;
-    });
-    if (lowStorage) return `${lowStorage.name} storage capacity is running low.`;
-    return "All cloud services are healthy.";
+    return "All " + remotes.length + " configured remotes passed the latest health check.";
 }
 
 function updateCachedLabels(cached, checkedAt = currentStatus?.checkedAt) {

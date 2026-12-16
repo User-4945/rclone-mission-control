@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string]$OutputPath = (Join-Path $PSScriptRoot "dist\Rclone-Mission-Control-v0.1.4-alpha.zip"),
+    [string]$OutputPath = (Join-Path $PSScriptRoot "dist\Rclone-Mission-Control-v0.1.0.zip"),
 
     [string]$DotNetPath = "dotnet.exe"
 )

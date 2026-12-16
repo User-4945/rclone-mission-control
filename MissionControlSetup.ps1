@@ -69,8 +69,32 @@ function Get-DefaultRcloneInstallPath {
         return [System.IO.Path]::GetFullPath($PreferredPath)
     }
     catch {
-        return $null
+        if (-not [string]::Equals($PreferredPath, "C:\Rclone", [StringComparison]::OrdinalIgnoreCase)) {
+            return $null
+        }
     }
+
+    $candidate = Get-Command "rclone.exe" -CommandType Application -ErrorAction SilentlyContinue |
+        Select-Object -First 1
+    if ($candidate) {
+        $directory = Split-Path -Parent $candidate.Source
+        try {
+            $null = Get-ValidatedRcloneExecutable -InstallPath $directory
+            return $directory
+        }
+        catch { }
+    }
+
+    $folders = @(Get-ChildItem -LiteralPath $PreferredPath -Directory -ErrorAction SilentlyContinue |
+        Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName "rclone.exe") -PathType Leaf })
+    if ($folders.Count -eq 1) {
+        try {
+            $null = Get-ValidatedRcloneExecutable -InstallPath $folders[0].FullName
+            return $folders[0].FullName
+        }
+        catch { }
+    }
+    return $null
 }
 
 function ConvertTo-SetupOrderedMap {
@@ -465,14 +489,14 @@ $script:SetupForm.BackColor = [System.Drawing.Color]::FromArgb(16, 25, 43)
 $script:SetupForm.ForeColor = [System.Drawing.Color]::FromArgb(232, 239, 251)
 
 $title = New-Object System.Windows.Forms.Label
-$title.Text = "Rclone Mission Control"
+$title.Text = "Install or update Rclone Mission Control"
 $title.Font = New-Object System.Drawing.Font("Segoe UI Semibold", 18)
 $title.AutoSize = $true
 $title.Location = New-Object System.Drawing.Point(24, 18)
 $script:SetupForm.Controls.Add($title)
 
 $pathLabel = New-Object System.Windows.Forms.Label
-$pathLabel.Text = "Rclone installation folder"
+$pathLabel.Text = "1. Choose your existing rclone installation"
 $pathLabel.AutoSize = $true
 $pathLabel.Location = New-Object System.Drawing.Point(26, 70)
 $script:SetupForm.Controls.Add($pathLabel)
@@ -579,7 +603,7 @@ $script:RemoteGrid.Columns["drive"].FillWeight = 42
 $script:SetupForm.Controls.Add($script:RemoteGrid)
 
 $mappingHint = New-Object System.Windows.Forms.Label
-$mappingHint.Text = "Occupied letters and letters assigned to another remote are omitted. Saved mappings can retain their own letters. Saving never starts mounts; Windows drive mounts require WinFsp."
+$mappingHint.Text = "2. Review your drives. Keep saved mappings for an update. Clear that option only if you want to apply the drive choices above. Setup does not start mounts."
 $mappingHint.AutoSize = $false
 $mappingHint.Anchor = "Bottom,Left,Right"
 $mappingHint.Location = New-Object System.Drawing.Point(26, 558)
@@ -604,7 +628,7 @@ $preserveMappings.Location = New-Object System.Drawing.Point(202, 604)
 $script:SetupForm.Controls.Add($preserveMappings)
 $script:ApplyButton = New-Object System.Windows.Forms.Button
 $script:ApplyButton.Name = "InstallAndApply"
-$script:ApplyButton.Text = "Install and save preferences"
+$script:ApplyButton.Text = "Install Mission Control"
 $script:ApplyButton.Enabled = $false
 $script:ApplyButton.Anchor = "Bottom,Right"
 $script:ApplyButton.Location = New-Object System.Drawing.Point(645, 596)
@@ -785,6 +809,7 @@ function Set-SelectedRcloneRoot {
     $null = Get-ValidatedRcloneExecutable -InstallPath $fullPath
     $script:CurrentInstallPath = $fullPath
     $script:PathBox.Text = $fullPath
+    $script:ApplyButton.Text = if (Test-Path -LiteralPath (Join-Path $fullPath "MissionControl.Desktop.exe")) { "Update Mission Control" } else { "Install Mission Control" }
     $script:OpenConfigButton.Enabled = $true
     $script:RefreshButton.Enabled = $true
     $script:ApplyButton.Enabled = $false
@@ -900,13 +925,16 @@ $script:ApplyButton.Add_Click({
         else {
             "No Start menu shortcut was created."
         }
-        [System.Windows.Forms.MessageBox]::Show(
+        $launch = [System.Windows.Forms.MessageBox]::Show(
             $script:SetupForm,
-            "Mission Control was installed. $($result.MountCount) drive mapping(s) saved. No mounts were started.`n`n$shortcutMessage",
+            "Mission Control is ready. $($result.MountCount) drive mapping(s) configured. No mounts were started.`n`n$shortcutMessage`n`nOpen Mission Control now?",
             "Setup complete",
-            [System.Windows.Forms.MessageBoxButtons]::OK,
+            [System.Windows.Forms.MessageBoxButtons]::YesNo,
             [System.Windows.Forms.MessageBoxIcon]::Information
-        ) | Out-Null
+        )
+        if ($launch -eq [System.Windows.Forms.DialogResult]::Yes) {
+            Start-Process -FilePath (Join-Path $result.InstallPath "MissionControl.Desktop.exe") -WorkingDirectory $result.InstallPath
+        }
         $script:SetupForm.DialogResult = [System.Windows.Forms.DialogResult]::OK
         $script:SetupForm.Close()
     }
