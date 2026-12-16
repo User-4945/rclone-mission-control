@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string]$OutputPath = (Join-Path $PSScriptRoot "dist\Rclone-Mission-Control-v0.1.0.zip"),
+    [string]$OutputPath = (Join-Path $PSScriptRoot "dist\Rclone-Mission-Control-v0.1.5-alpha.zip"),
 
     [string]$DotNetPath = "dotnet.exe"
 )
@@ -77,6 +77,7 @@ $allowList = @(
     "docs\release-notes-v0.1.0-preview.md",
     "docs\release-notes-v0.1.2-beta.md",
     "docs\release-notes-v0.1.4-alpha.md",
+    "docs\release-notes-v0.1.5-alpha.md",
     "docs\screenshots\desktop-light.png",
     "docs\screenshots\desktop-dark.png",
     "docs\roadmap.md",

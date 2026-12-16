@@ -594,17 +594,40 @@ foreach ($RemoteInfo in $RemoteDefinitions) {
     })
 }
 
-# Record state transitions so the activity feed describes changes, not just polling.
-if ($PreviousRemotes.Count -gt 0) {
-    $previousByName = [System.Collections.Generic.Dictionary[string, object]]::new([System.StringComparer]::Ordinal)
-    foreach ($previousRemote in $PreviousRemotes) {
-        if ($previousRemote.name) {
-            $previousByName[$previousRemote.name] = $previousRemote
+# Carry forward only observations from the same configured remote.
+$previousByName = [System.Collections.Generic.Dictionary[string, object]]::new([System.StringComparer]::Ordinal)
+foreach ($previousRemote in $PreviousRemotes) {
+    $previousName = Get-ObjectPropertyValue -InputObject $previousRemote -Name "name"
+    if ($previousName) { $previousByName[$previousName] = $previousRemote }
+}
+$currentByName = [System.Collections.Generic.Dictionary[string, object]]::new([System.StringComparer]::Ordinal)
+foreach ($remote in $DashboardRemotes) {
+    $currentByName[$remote.name] = $remote
+    $previousRemote = $previousByName[$remote.name]
+    $previousCheck = Get-ObjectPropertyValue -InputObject $previousRemote -Name "lastCheckedAt"
+    $previousHealth = Get-ObjectPropertyValue -InputObject $previousRemote -Name "status"
+    $remote.lastHealthyAt = if ($remote.status -eq "Healthy") { $remote.lastCheckedAt }
+        elseif ($previousHealth -eq "Healthy") { $previousCheck }
+        else { Get-ObjectPropertyValue -InputObject $previousRemote -Name "lastHealthyAt" }
+    $remote.lastSuccessfulHealthCheckAt = if ($remote.accessStatus -eq "available") { $remote.lastCheckedAt }
+        else { Get-ObjectPropertyValue -InputObject $previousRemote -Name "lastSuccessfulHealthCheckAt" }
+    $remote.lastSuccessfulMountAt = if ($remote.mountStatus -eq "available") { $remote.lastCheckedAt }
+        elseif ($remote.mount -and $remote.mount -eq (Get-ObjectPropertyValue -InputObject $previousRemote -Name "mount")) {
+            Get-ObjectPropertyValue -InputObject $previousRemote -Name "lastSuccessfulMountAt"
         }
-    }
+    $streak = 0
+    $priorStreak = Get-ObjectPropertyValue -InputObject $previousRemote -Name "consecutiveFailures"
+    if ([int]::TryParse([string]$priorStreak, [ref]$streak) -and $streak -lt 0) { $streak = 0 }
+    $remote.consecutiveFailures = if ($remote.status -eq "Healthy") { 0 }
+        else { [Math]::Min([long]$streak + 1, [int]::MaxValue) }
+    $remote.healthExplanation = if ($remote.status -eq "Healthy") { "Remote access passed the latest probe." }
+        elseif ($remote.problemCategory -eq "mount_missing") {
+            "Remote access passed, but the configured drive $($remote.mount) was not detected. Review the drive mapping before restarting mounts."
+        }
+        else { $remote.problemSummary }
 
-    foreach ($remote in $DashboardRemotes) {
-        $previousRemote = $previousByName[$remote.name]
+    # Record state transitions rather than duplicating the same failure every poll.
+    if ($PreviousRemotes.Count -gt 0) {
         if ($previousRemote -and $previousRemote.status -ne $remote.status) {
             if ($remote.status -eq "Healthy") {
                 Add-ActivityEvent -Message "$($remote.name) Recovered" -Remote $remote.name
@@ -736,6 +759,21 @@ function Get-LogEventDetails {
         $category = "Symlink compatibility"
         $summary = "$Remote reported an unsupported symlink; this does not indicate an outage."
     }
+    elseif ($Line -match "quota.{0,30}(exceeded|full|limit)|insufficient storage|no space left|storage limit reached") {
+        $severity = "Warning"
+        $category = "Quota"
+        $summary = "$Remote reported a storage limit. Open the remote's quota details before retrying writes."
+    }
+    elseif ($Line -match "connection refused|connection reset|no such host|network is unreachable|temporary failure in name resolution") {
+        $severity = "Warning"
+        $category = "Network"
+        $summary = "$Remote reported a network or DNS failure. Run a health check to verify remote access."
+    }
+    elseif ($Line -match "\b(?:copied|uploaded|transferred)\b.{0,60}\b(?:completed|successfully)\b|\bmount.{0,40}successfully mounted\b") {
+        $severity = "Success"
+        $category = "Successful operation"
+        $summary = "$Remote reported a successful Rclone operation."
+    }
     elseif ($Line -match "timeout|timed out|retry(?:ing|ies)?|retry attempt|degraded connectivity|connectivity.{0,30}degraded|WARN(ING)?|\bERROR\b") {
         $severity = "Warning"
         if ($Line -match "timeout|timed out") {
@@ -776,6 +814,7 @@ function Get-LogEventDetails {
 
 # Read recent Rclone events from the discovered remotes' mount logs.
 $LogFiles = [System.Collections.Generic.List[object]]::new()
+$AmbiguousLogFileNames = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
 $UsedLogFileNames = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
 foreach ($RemoteInfo in $RemoteDefinitions) {
     $mountConfiguration = if ($MountsByRemote.ContainsKey($RemoteInfo.Name)) {
@@ -787,7 +826,9 @@ foreach ($RemoteInfo in $RemoteDefinitions) {
     $configuredLogFile = if ($mountConfiguration) { $mountConfiguration.LogFile } else { "" }
     $logFileName = Get-RcloneLogFileName -RemoteName $RemoteInfo.Name -ConfiguredFileName $configuredLogFile
     if (-not $UsedLogFileNames.Add($logFileName)) {
-        throw "Remote names produce a duplicate log file name: $logFileName. Set explicit logFile values in mounts.json."
+        [void]$AmbiguousLogFileNames.Add($logFileName)
+        Write-Warning "Skipping a shared remote log name. Set distinct logFile values in mounts.json."
+        continue
     }
     $LogFiles.Add(@{
         Name = $RemoteInfo.Name
@@ -797,6 +838,7 @@ foreach ($RemoteInfo in $RemoteDefinitions) {
 $RecentLogEvents = [System.Collections.Generic.List[object]]::new()
 $SeenLogEvents = [System.Collections.Generic.Dictionary[string, object]]::new([System.StringComparer]::Ordinal)
 foreach ($log in $LogFiles) {
+    if ($AmbiguousLogFileNames.Contains([System.IO.Path]::GetFileName($log.File))) { continue }
     $logPath = Join-Path $LogDirectory $log.File
     if (-not (Test-Path -LiteralPath $logPath -PathType Leaf)) {
         continue
@@ -863,9 +905,19 @@ $SortedLogEvents = @($AllSortedLogEvents | Select-Object -First 20)
 
 $CheckCompletedAt = (Get-Date).ToString("o")
 foreach ($event in $AllSortedLogEvents) {
-    $currentRemote = $DashboardRemotes | Where-Object { $_.name -ceq $event.remote } | Select-Object -First 1
-    if ($currentRemote -and $currentRemote.status -eq "Healthy" -and
-        $event.severity -in @("Critical", "Warning")) {
+    $currentRemote = $currentByName[$event.remote]
+    if (-not $currentRemote -or $event.severity -notin @("Critical", "Warning")) { continue }
+    $eventTime = ConvertTo-ControlCenterDateTime -Value $event.timestamp
+    $observedAt = ConvertTo-ControlCenterDateTime -Value $currentRemote.lastCheckedAt
+    if (-not $eventTime -or -not $observedAt -or $observedAt -lt $eventTime) { continue }
+    $verified = switch ($event.category) {
+        "Mount" { $currentRemote.mountStatus -eq "available" }
+        "Quota" { $false }
+        "Rclone warning" { $currentRemote.status -eq "Healthy" }
+        "Rclone failure" { $currentRemote.status -eq "Healthy" }
+        default { $currentRemote.accessStatus -eq "available" }
+    }
+    if ($verified) {
         $event.resolved = $true
         $event.resolvedAt = $CheckCompletedAt
     }

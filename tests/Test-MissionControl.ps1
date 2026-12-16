@@ -310,10 +310,17 @@ try {
     $calls = Get-Content -LiteralPath $TraceFile -Raw
     Assert-True ($calls -notmatch '(?i)\bmount\b|config reconnect') `
         "Monitoring-only health checks must not restart mounts or reconnect remotes."
+    Assert-True ($status.remotes[0].consecutiveFailures -eq 1 -and $status.remotes[0].lastHealthyAt) `
+        "A first failure must retain the last healthy observation and record a streak of one."
+    $secondFailure = Invoke-FixtureHealthCheck -Path $healthFixture
+    Assert-True ($secondFailure.remotes[0].consecutiveFailures -eq 2 -and
+        $secondFailure.remotes[0].lastHealthyAt -eq $status.remotes[0].lastHealthyAt) `
+        "Consecutive failed probes must increase the count without replacing the last healthy date."
     Write-Output "PASS: scheduled-style health checks remain monitoring-only"
 
     [System.IO.File]::WriteAllText((Join-Path $healthFixture "scenario.txt"), "normal", [System.Text.Encoding]::ASCII)
     $statusBeforeFailure = Invoke-FixtureHealthCheck -Path $healthFixture
+    Assert-True ($statusBeforeFailure.remotes[0].consecutiveFailures -eq 0 -and $statusBeforeFailure.remotes[0].lastSuccessfulHealthCheckAt) "A successful probe must reset the streak and record its timestamp."
     [System.IO.File]::WriteAllText((Join-Path $healthFixture "scenario.txt"), "discovery-fail", [System.Text.Encoding]::ASCII)
     $status = Invoke-FixtureHealthCheck -Path $healthFixture
     Assert-True ($status.inventoryStale -eq $true) "Failed discovery must mark the inventory stale."

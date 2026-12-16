@@ -763,6 +763,12 @@ button:focus-visible, input:focus-visible, .remote-row:focus-visible {
 .log-severity.critical, .status.issue { color: var(--bad); background: var(--bad-surface); }
 .log-severity.information { color: var(--accent-ink); background: var(--surface-muted); }
 .status.healthy { color: var(--good); background: var(--good-surface); }
+.mission-insights { margin-bottom: 14px; }
+.mission-insights dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(138px, 1fr)); gap: 8px; margin: 0; }
+.mission-insights dl > div { padding: 10px; border: 1px solid var(--border); border-radius: 7px; }
+.mission-insights dt { color: var(--muted-ink); font-size: .8rem; }
+.mission-insights dd { margin: 4px 0 0; font-weight: 650; overflow-wrap: anywhere; }
+.mission-insights p { margin: 10px 0 0; }
 @media (forced-colors: active) {
     :root, body {
         color-scheme: light dark;
@@ -876,6 +882,13 @@ button:focus-visible, input:focus-visible, .remote-row:focus-visible {
     </section>
 
 
+    <section class="panel mission-insights" aria-labelledby="mission-insights-heading">
+        <h2 id="mission-insights-heading">Mission Insights</h2>
+        <dl id="mission-insight-metrics"></dl>
+        <p id="mission-insight-recovery"></p>
+        <p id="mission-insight-failures"></p>
+        <p id="mission-insight-recommendation"></p>
+    </section>
     <section class="panel inventory-panel" aria-labelledby="remotes-heading">
         <div class="section-heading">
             <h2 id="remotes-heading">Remote inventory</h2>
@@ -995,11 +1008,13 @@ function formatBytes(value) {
     return `${sign}${size.toFixed(size >= 100 ? 0 : 1)} ${units[unit]}`;
 }
 
-function formatTime(value) {
+function formatTime(value, includeDate = false) {
     const date = new Date(value);
     return Number.isNaN(date.getTime())
         ? String(value || "Time unavailable")
-        : date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        : includeDate
+            ? date.toLocaleString([], { dateStyle: "medium", timeStyle: "short" })
+            : date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 }
 
 function redactDisplayedText(value) {
@@ -1319,6 +1334,10 @@ function renderRemoteDrawer() {
     addDiagnosticField(connectionGrid, "Latency", remote.latency != null ? `${remote.latency} ms` : "Unavailable");
     addDiagnosticField(connectionGrid, "Last checked", remote.lastCheck || currentStatus.lastCheck || "-");
     connection.append(connectionGrid, getStorageMarkup(remote.storage));
+    addDiagnosticField(connectionGrid, "Last healthy", remote.lastHealthyAt ? formatTime(remote.lastHealthyAt, true) : "No recorded observation");
+    addDiagnosticField(connectionGrid, "Last successful access probe", remote.lastSuccessfulHealthCheckAt ? formatTime(remote.lastSuccessfulHealthCheckAt, true) : "No recorded observation");
+    addDiagnosticField(connectionGrid, "Last successful mount", remote.lastSuccessfulMountAt ? formatTime(remote.lastSuccessfulMountAt, true) : "No recorded observation");
+    addDiagnosticField(connectionGrid, "Consecutive failed checks", remote.consecutiveFailures ?? "Not recorded");
     body.append(connection);
 
     const diagnostics = getDiagnostics(remote);
@@ -1327,7 +1346,7 @@ function renderRemoteDrawer() {
     diagnosticGrid.className = "diagnostic-grid";
     addDiagnosticField(diagnosticGrid, "Problem type", remote.status === "Healthy" ? "Healthy" : diagnostics.type);
     addDiagnosticField(diagnosticGrid, "Severity", diagnostics.severity);
-    addDiagnosticField(diagnosticGrid, "Problem summary", remote.status === "Healthy" ? "No current issue detected." : diagnostics.summary, true);
+    addDiagnosticField(diagnosticGrid, "Problem summary", remote.status === "Healthy" ? "No current issue detected." : (remote.healthExplanation || diagnostics.summary), true);
     addDiagnosticField(
         diagnosticGrid,
         "Impact",
@@ -1347,6 +1366,30 @@ function renderRemoteDrawer() {
             runAction("/reconnect", `Starting reconnect for ${remote.name}...`, { remoteName: remote.name });
         });
         diagnosticSection.append(reconnectButton);
+    }
+    const addTroubleshootingAction = (label, action) => {
+        const control = document.createElement("button");
+        control.type = "button";
+        control.textContent = label;
+        control.addEventListener("click", action);
+        diagnosticSection.append(control);
+    };
+    if (remote.problemCategory === "mount_missing") {
+        addTroubleshootingAction("Review and restart mounts", () => {
+            if (window.confirm("Restart all Mission Control managed mounts? Open files may be interrupted."))
+                runAction("/restart", "Requesting mount restart...");
+        });
+    } else if (["network_timeout", "remote_unreachable", "permission_denied"].includes(remote.problemCategory)) {
+        addTroubleshootingAction("Run connectivity check", () => runAction("/health", "Rechecking remote access..."));
+        if (remote.problemCategory === "remote_unreachable")
+            addTroubleshootingAction("Open rclone configuration", () => runAction("/config", "Opening rclone configuration..."));
+    }
+    if (remote.storage) {
+        addTroubleshootingAction("View storage usage", () => {
+            connection.scrollIntoView({ block: "start" });
+            connection.tabIndex = -1;
+            connection.focus({ preventScroll: true });
+        });
     }
     body.append(diagnosticSection);
 
@@ -1666,6 +1709,7 @@ function getLogSeverity(event) {
     const severity = String(event?.severity || "").toLowerCase();
     return severity === "critical" ? "Critical" :
         severity === "warning" ? "Warning" :
+            severity === "success" ? "Success" :
             severity === "healthy" ? "Healthy" : "Information";
 }
 
@@ -1887,6 +1931,49 @@ function getDashboardInsight(data, issues) {
     return "All " + remotes.length + " configured remotes passed the latest health check.";
 }
 
+function renderMissionInsights(data) {
+    const remotes = Array.isArray(data.remotes) ? data.remotes : [];
+    const samples = remotes.filter(remote => remote.accessStatus === "available" &&
+        typeof remote.latency === "number" && Number.isFinite(remote.latency) && remote.latency >= 0)
+        .sort((a, b) => a.latency - b.latency);
+    const formatSample = sample => sample ? sample.name + " · " + sample.latency + " ms" : "No measured probes";
+    const healthy = remotes.filter(remote => remote.status === "Healthy").length;
+    const failed = remotes.filter(remote => remote.status !== "Healthy" && remote.status !== "Unchecked").length;
+    const entries = [
+        ["Total remotes", remotes.length], ["Healthy", healthy], ["Problems", failed],
+        ["Fastest measured", formatSample(samples[0])], ["Slowest measured", formatSample(samples.at(-1))],
+        ["Average latency", samples.length
+            ? Math.round(samples.reduce((sum, remote) => sum + remote.latency, 0) / samples.length) + " ms"
+            : "No measured probes"]
+    ];
+    document.getElementById("mission-insight-metrics").replaceChildren(...entries.map(([label, value]) => {
+        const group = document.createElement("div");
+        const term = document.createElement("dt");
+        const description = document.createElement("dd");
+        term.textContent = label;
+        description.textContent = value;
+        group.append(term, description);
+        return group;
+    }));
+    const events = Array.isArray(data.logAnalysis?.history) ? data.logAnalysis.history : [];
+    const failures = events.filter(event => ["Critical", "Warning"].includes(getLogSeverity(event)) &&
+        !isLogEventResolved(event)).slice(0, 3);
+    const repeatedAuth = failures.find(event =>
+        ["Authentication", "OAuth token"].includes(event.category) && Number(event.count) > 1);
+    const recovery = data.recovery;
+    document.getElementById("mission-insight-recovery").textContent = recovery?.state
+        ? "Latest recovery: " + [recovery.remote, recovery.state].filter(Boolean).join(" · ")
+        : "No recovery action recorded.";
+    document.getElementById("mission-insight-failures").textContent = failures.length
+        ? "Recent unresolved events: " + failures.map(event => [event.remote, event.category].filter(Boolean).join(" · ")).join("; ")
+        : "No unresolved warning or critical events were recorded.";
+    document.getElementById("mission-insight-recommendation").textContent = data.snapshotStale
+        ? "Last-known metrics. Run a health check before acting."
+        : repeatedAuth?.remote
+            ? repeatedAuth.remote + " has repeated authentication errors. Review the OAuth Recovery Centre."
+            : getDashboardInsight(data, failed);
+}
+
 function updateCachedLabels(cached, checkedAt = currentStatus?.checkedAt) {
     const suffix = cached ? " (last known)" : "";
     document.getElementById("healthy-label").textContent = `Healthy remotes${suffix}`;
@@ -1927,6 +2014,7 @@ function showLastKnownResults(apiUnavailable, checkFailed = false) {
     document.getElementById("insight").textContent =
         getDashboardInsight(currentStatus, Number(currentStatus.issues) || 0);
     renderNeedsAttention(currentStatus);
+    renderMissionInsights(currentStatus);
     renderRemoteInventory();
     renderLogAnalysis(currentStatus.logAnalysis);
     renderActivity(currentStatus.activity);
@@ -2007,6 +2095,7 @@ async function loadStatus() {
         );
 
         renderNeedsAttention(data);
+        renderMissionInsights(data);
         renderRemoteInventory();
         renderLogAnalysis(data.logAnalysis);
         renderActivity(data.activity);
