@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Rclone Mission Control | Windows Cloud Dashboard</title>
+
+<meta name="description"
+content="Rclone Mission Control is an open-source Windows desktop dashboard for monitoring Rclone remotes, diagnosing problems and managing cloud storage.">
+
+<meta name="theme-color" content="#101827">
+
+<link rel="icon" href="../favicon.svg">
+
+<style>
+:root {
+    --bg: #f3f6fb;
+    --surface: rgba(255,255,255,.78);
+    --surface-solid: #ffffff;
+    --text: #162138;
+    --muted: #5d6b81;
+    --primary: #0866d8;
+    --primary-hover: #0054ba;
+    --border: rgba(100,120,160,.18);
+    --shadow: 0 15px 45px rgba(27,49,85,.08);
+}
+
+[data-theme="dark"] {
+    --bg: #0b1220;
+    --surface: rgba(24,34,52,.82);
+    --surface-solid: #182234;
+    --text: #edf4ff;
+    --muted: #a6b5cc;
+    --primary: #62a6ff;
+    --primary-hover: #9bc7ff;
+    --border: rgba(180,200,240,.13);
+    --shadow: 0 15px 45px rgba(0,0,0,.22);
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    margin: 0;
+    font-family: "Segoe UI", Arial, sans-serif;
+    background:
+        radial-gradient(
+            ellipse at 85% 5%,
+            rgba(0,120,255,.12),
+            transparent 38%
+        ),
+        radial-gradient(
+            ellipse at 5% 35%,
+            rgba(65,177,255,.08),
+            transparent 40%
+        ),
+        var(--bg);
+    color: var(--text);
+    transition: background .25s, color .25s;
+}
+
+a {
+    color: inherit;
+}
+
+button {
+    font: inherit;
+    cursor: pointer;
+}
+
+button:focus-visible,
+a:focus-visible {
+    outline: 3px solid var(--primary);
+    outline-offset: 4px;
+}
+
+.container {
+    width: min(1140px, 92%);
+    margin: auto;
+}
+
+nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(20px);
+}
+
+.nav-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 75px;
+    gap: 20px;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 18px;
+}
+
+.brand img {
+    width: 36px;
+    height: 36px;
+}
+
+.nav-links {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    flex-wrap: wrap;
+}
+
+.nav-links a {
+    text-decoration: none;
+    font-size: 14px;
+    color: var(--muted);
+}
+
+.nav-links a:hover {
+    color: var(--primary);
+}
+
+.theme-button {
+    border: 1px solid var(--border);
+    background: var(--surface-solid);
+    color: var(--text);
+    border-radius: 12px;
+    padding: 10px 14px;
+}
+
+.hero {
+    text-align: center;
+    padding: 105px 0 75px;
+}
+
+.badge {
+    display: inline-block;
+    padding: 9px 17px;
+    border-radius: 99px;
+    background: rgba(0,120,255,.11);
+    color: var(--primary);
+    font-weight: 600;
+    font-size: 13px;
+    margin-bottom: 25px;
+}
+
+h1 {
+    font-size: clamp(38px, 6vw, 70px);
+    line-height: 1.12;
+    letter-spacing: -2px;
+    margin: 0;
+}
+
+.gradient {
+    background: linear-gradient(
+        110deg,
+        #1685ff,
+        #30b7ff,
+        #786cff
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.subtitle {
+    max-width: 740px;
+    margin: 26px auto;
+    color: var(--muted);
+    font-size: 19px;
+    line-height: 1.8;
+}
+
+.buttons {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    flex-wrap: wrap;
+    margin-top: 35px;
+}
+
+.btn {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    padding: 15px 24px;
+    border-radius: 13px;
+    text-decoration: none;
+    font-weight: 600;
+    transition: transform .2s, background .2s;
+}
+
+.btn:hover {
+    transform: translateY(-3px);
+}
+
+.btn-primary {
+    background: #0875ed;
+    color: white;
+    box-shadow: 0 8px 25px rgba(0,110,255,.22);
+}
+
+.btn-primary:hover {
+    background: #005fc9;
+}
+
+.btn-secondary {
+    background: var(--surface-solid);
+    border: 1px solid var(--border);
+}
+
+.status {
+    margin-top: 24px;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+section {
+    padding: 75px 0;
+}
+
+.section-heading {
+    text-align: center;
+    margin-bottom: 45px;
+}
+
+.section-heading h2 {
+    font-size: clamp(28px, 4vw, 42px);
+    margin: 0 0 15px;
+}
+
+.section-heading p {
+    color: var(--muted);
+    line-height: 1.7;
+}
+
+.card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    box-shadow: var(--shadow);
+}
+
+.screenshot {
+    padding: 16px;
+    max-width: 1000px;
+    margin: 0 auto;
+}
+
+.screenshot img {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: 12px;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+}
+
+.feature {
+    padding: 28px;
+    transition: transform .2s;
+}
+
+.feature:hover {
+    transform: translateY(-5px);
+}
+
+.feature-icon {
+    font-size: 32px;
+    margin-bottom: 15px;
+}
+
+.feature h3 {
+    margin: 0 0 10px;
+}
+
+.feature p {
+    margin: 0;
+    color: var(--muted);
+    line-height: 1.7;
+    font-size: 14px;
+}
+
+.download-panel {
+    max-width: 820px;
+    margin: auto;
+    text-align: center;
+    padding: 45px 25px;
+}
+
+.download-panel p {
+    color: var(--muted);
+    line-height: 1.7;
+}
+
+.release-label {
+    display: inline-block;
+    background: rgba(16,185,129,.12);
+    color: #07976b;
+    padding: 8px 15px;
+    border-radius: 30px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.roadmap {
+    max-width: 850px;
+    margin: auto;
+}
+
+.roadmap-item {
+    padding: 24px;
+    margin-bottom: 15px;
+}
+
+.roadmap-item h3 {
+    margin: 0 0 10px;
+}
+
+.roadmap-item p {
+    color: var(--muted);
+    line-height: 1.7;
+    margin: 0;
+}
+
+.notice {
+    margin: 25px auto 0;
+    max-width: 850px;
+    padding: 20px;
+    border-radius: 15px;
+    background: rgba(245,158,11,.09);
+    border: 1px solid rgba(245,158,11,.23);
+    line-height: 1.6;
+}
+
+footer {
+    border-top: 1px solid var(--border);
+    text-align: center;
+    padding: 45px 20px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.8;
+}
+
+footer a {
+    color: var(--primary);
+}
+
+@media(max-width: 850px) {
+    .grid {
+        grid-template-columns: repeat(2,1fr);
+    }
+
+    .nav-inner {
+        flex-direction: column;
+        padding: 16px 0;
+    }
+
+    .nav-links {
+        justify-content: center;
+        gap: 15px;
+    }
+
+    .hero {
+        padding: 75px 0 45px;
+    }
+}
+
+@media(max-width: 550px) {
+    .grid {
+        grid-template-columns: 1fr;
+    }
+
+    h1 {
+        letter-spacing: -1px;
+    }
+
+    .subtitle {
+        font-size: 16px;
+    }
+
+    section {
+        padding: 50px 0;
+    }
+}
+
+@media(prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    *, *::before, *::after {
+        transition: none !important;
+        animation: none !important;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<nav>
+    <div class="container nav-inner">
+
+        <a class="brand" href="#home">
+            <img src="../favicon.svg" alt="">
+            Rclone Mission Control
+        </a>
+
+        <div class="nav-links">
+            <a href="#features">Features</a>
+            <a href="#screenshots">Screenshots</a>
+            <a href="#download">Download</a>
+            <a href="#roadmap">Roadmap</a>
+            <a href="https://github.com/User-4945/rclone-mission-control">
+                GitHub ↗
+            </a>
+
+            <button class="theme-button"
+                    id="themeToggle"
+                    type="button"
+                    aria-label="Switch colour theme">
+                ☀️
+            </button>
+        </div>
+
+    </div>
+</nav>
+
+<main>
+
+<section class="hero" id="home">
+    <div class="container">
+
+        <div class="badge">
+            ✨ Open-source Windows application
+        </div>
+
+        <h1>
+            Your cloud storage.<br>
+            <span class="gradient">Under control.</span>
+        </h1>
+
+        <p class="subtitle">
+            Meet Rclone Mission Control, a Windows desktop
+            dashboard for monitoring cloud remotes,
+            investigating problems and managing
+            your Rclone environment.
+        </p>
+
+        <div class="buttons">
+
+            <a class="btn btn-primary"
+               href="https://github.com/User-4945/rclone-mission-control/releases/latest">
+                ⬇ Download for Windows
+            </a>
+
+            <a class="btn btn-secondary"
+               href="https://github.com/User-4945/rclone-mission-control">
+                ⭐ View on GitHub
+            </a>
+
+        </div>
+
+        <p class="status">
+            Windows 10/11 · Requires Rclone · MIT licensed
+        </p>
+
+    </div>
+</section>
+
+<section id="screenshots">
+    <div class="container">
+
+        <div class="section-heading">
+            <h2>A clearer view of your clouds</h2>
+            <p>
+                Monitor your Rclone environment from
+                a single desktop dashboard.
+            </p>
+        </div>
+
+        <div class="card screenshot">
+            <img
+                src="screenshots/desktop-light.png"
+                alt="Rclone Mission Control desktop dashboard
+                     in light appearance mode"
+                loading="lazy">
+        </div>
+
+        <p class="status" style="text-align:center">
+            Screenshot uses sample remotes.
+        </p>
+
+    </div>
+</section>
+
+<section id="features">
+    <div class="container">
+
+        <div class="section-heading">
+            <h2>Everything in one mission centre</h2>
+            <p>
+                Helpful tools for monitoring,
+                diagnostics and recovery.
+            </p>
+        </div>
+
+        <div class="grid">
+
+            <article class="card feature">
+                <div class="feature-icon">☁️</div>
+                <h3>Remote Discovery</h3>
+                <p>
+                    Discover configured Rclone remotes
+                    without manually entering their names.
+                </p>
+            </article>
+
+            <article class="card feature">
+                <div class="feature-icon">💚</div>
+                <h3>Health Monitoring</h3>
+                <p>
+                    Review remote accessibility,
+                    mount status and health-check results.
+                </p>
+            </article>
+
+            <article class="card feature">
+                <div class="feature-icon">📊</div>
+                <h3>Mission Insights</h3>
+                <p>
+                    Understand recent failures,
+                    successful checks and system activity.
+                </p>
+            </article>
+
+            <article class="card feature">
+                <div class="feature-icon">📋</div>
+                <h3>Log Analysis</h3>
+                <p>
+                    Investigate diagnostic messages
+                    and identify problems requiring attention.
+                </p>
+            </article>
+
+            <article class="card feature">
+                <div class="feature-icon">🔐</div>
+                <h3>OAuth Recovery</h3>
+                <p>
+                    Access operator-controlled workflows
+                    for reconnecting affected remotes.
+                </p>
+            </article>
+
+            <article class="card feature">
+                <div class="feature-icon">🖥️</div>
+                <h3>Windows Desktop</h3>
+                <p>
+                    Enjoy a native desktop window
+                    with light and dark appearance options.
+                </p>
+            </article>
+
+        </div>
+
+    </div>
+</section>
+
+<section id="download">
+    <div class="container">
+
+        <div class="section-heading">
+            <h2>Ready for launch?</h2>
+            <p>
+                Explore the latest available releases.
+            </p>
+        </div>
+
+        <div class="card download-panel">
+
+            <span class="release-label">
+                Latest published stable: v0.1.0
+            </span>
+
+            <h2>Download Mission Control</h2>
+
+            <p>
+                Download the Windows installer from GitHub.
+                An existing Rclone installation is required.
+                The current published installer is unsigned.
+            </p>
+
+            <div class="buttons">
+
+                <a class="btn btn-primary"
+                   href="https://github.com/User-4945/rclone-mission-control/releases/latest">
+                    ⬇ Get Stable Release
+                </a>
+
+                <a class="btn btn-secondary"
+                   href="https://github.com/User-4945/rclone-mission-control/releases">
+                    🧪 All Releases
+                </a>
+
+            </div>
+
+            <p>
+                Drive mounting requires WinFsp.
+                Monitoring does not require mapped drives.
+            </p>
+
+        </div>
+
+    </div>
+</section>
+
+<section id="roadmap">
+    <div class="container">
+
+        <div class="section-heading">
+            <h2>What's next?</h2>
+            <p>
+                Mission Control is actively evolving.
+            </p>
+        </div>
+
+        <div class="roadmap">
+
+            <article class="card roadmap-item">
+                <h3>✅ Operation Deep Scan</h3>
+                <p>
+                    Published development preview
+                    focused on richer health insights,
+                    diagnostics and recovery guidance.
+                </p>
+            </article>
+
+            <article class="card roadmap-item">
+                <h3>🚧 Operation AutoMount</h3>
+                <p>
+                    v0.1.8-alpha-3 is in development.
+                    Planned improvements include dynamic
+                    mount preferences, startup integration,
+                    drive-letter controls and standalone
+                    Windows installation.
+                </p>
+            </article>
+
+            <article class="card roadmap-item">
+                <h3>🔮 Future Development</h3>
+                <p>
+                    Reliability improvements,
+                    installer refinements and
+                    additional diagnostic capabilities.
+                </p>
+            </article>
+
+        </div>
+
+        <div class="notice">
+            <strong>Development notice:</strong>
+            Features listed as planned or in development
+            are not guaranteed to be available in
+            published releases.
+        </div>
+
+    </div>
+</section>
+
+<section>
+    <div class="container">
+
+        <div class="section-heading">
+            <h2>Help shape the project</h2>
+            <p>
+                Found a bug? Have an idea?
+                Contributions and constructive feedback
+                are welcome.
+            </p>
+
+            <div class="buttons">
+
+                <a class="btn btn-primary"
+                   href="https://github.com/User-4945/rclone-mission-control/issues">
+                    Report an Issue
+                </a>
+
+                <a class="btn btn-secondary"
+                   href="https://github.com/User-4945/rclone-mission-control/discussions">
+                    Join Discussions
+                </a>
+
+            </div>
+        </div>
+
+    </div>
+</section>
+
+</main>
+
+<footer>
+    <div class="container">
+
+        <strong>Rclone Mission Control</strong>
+
+        <p>
+            Open-source Windows monitoring
+            and diagnostics companion for Rclone.
+        </p>
+
+        <p>
+            Licensed under MIT.
+            <a href="https://github.com/User-4945/rclone-mission-control">
+                Source code on GitHub
+            </a>
+        </p>
+
+        <p>
+            Rclone Mission Control is an independent
+            community project.
+            It is not affiliated with, endorsed by,
+            sponsored by or maintained by the
+            official Rclone project.
+        </p>
+
+    </div>
+</footer>
+
+<script>
+(function () {
+    "use strict";
+
+    const button = document.getElementById("themeToggle");
+
+    const media = window.matchMedia(
+        "(prefers-color-scheme: dark)"
+    );
+
+    let theme = media.matches ? "dark" : "light";
+    let manuallySelected = false;
+
+    function applyTheme(value) {
+        theme = value;
+
+        document.documentElement.setAttribute(
+            "data-theme",
+            theme
+        );
+
+        button.textContent =
+            theme === "dark" ? "☀️" : "🌙";
+
+        button.setAttribute(
+            "aria-label",
+            theme === "dark"
+                ? "Switch to light theme"
+                : "Switch to dark theme"
+        );
+    }
+
+    button.addEventListener("click", function () {
+        manuallySelected = true;
+
+        applyTheme(
+            theme === "dark" ? "light" : "dark"
+        );
+    });
+
+    media.addEventListener("change", function (event) {
+        if (!manuallySelected) {
+            applyTheme(event.matches ? "dark" : "light");
+        }
+    });
+
+    applyTheme(theme);
+})();
+</script>
+
+</body>
+</html>
