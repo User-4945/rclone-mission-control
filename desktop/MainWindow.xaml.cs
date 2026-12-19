@@ -20,7 +20,6 @@ public partial class MainWindow : Window
     private Uri DashboardUri => new($"http://localhost:{App.ApiPort}/");
     private bool _initializationRunning;
     private bool _webViewReady;
-    private UpdateChecker.UpdateOffer? _updateOffer;
     private const string PreferencesKey = @"Software\RcloneMissionControl";
 
     public MainWindow()
@@ -38,7 +37,8 @@ public partial class MainWindow : Window
         };
         using (var preferences = Registry.CurrentUser.OpenSubKey(PreferencesKey))
         {
-            IncludePrereleases.IsChecked = preferences?.GetValue("IncludePrereleases") as int? == 1;
+            ChannelSelector.SelectedIndex = (int)ReadChannel(preferences);
+            StartupChecks.IsChecked = preferences?.GetValue("StartupChecks") as int? != 0;
             AppearanceSelector.SelectedIndex = preferences?.GetValue("Appearance") switch
             {
                 "Light" => 1,
@@ -54,10 +54,12 @@ public partial class MainWindow : Window
     private async void Window_Loaded(object sender, RoutedEventArgs e)
     {
         await InitializeDesktopAsync();
+        if (IsLoaded && StartupChecks.IsChecked == true) await CheckUpdatesAsync(automatic: true);
     }
 
     private void Window_Closed(object? sender, EventArgs e)
     {
+        _windowLifetime.Cancel();
         SystemEvents.UserPreferenceChanged -= SystemEvents_UserPreferenceChanged;
     }
 
@@ -91,8 +93,8 @@ public partial class MainWindow : Window
             resources["TextPrimary"] = SystemColors.WindowTextBrush;
             resources["TextSecondary"] = SystemColors.WindowTextBrush;
             resources["Accent"] = SystemColors.HighlightBrush;
-            resources["NavigationHover"] = SystemColors.HighlightBrush;
-            resources["NavigationSelected"] = SystemColors.HighlightBrush;
+            resources["NavigationHover"] = SystemColors.ControlBrush;
+            resources["NavigationSelected"] = SystemColors.WindowBrush;
             return;
         }
 
@@ -361,76 +363,6 @@ public partial class MainWindow : Window
         CheckUpdates_Click(sender, e);
     }
 
-    private void UpdatePreference_Changed(object sender, RoutedEventArgs e)
-    {
-        if (!IsLoaded)
-            return;
-
-        try
-        {
-            using var preferences = Registry.CurrentUser.CreateSubKey(PreferencesKey);
-            preferences.SetValue("IncludePrereleases", IncludePrereleases.IsChecked == true ? 1 : 0);
-            ResetUpdateOffer("Preference saved. Check again to see eligible downloads.");
-        }
-        catch (Exception error) when (error is UnauthorizedAccessException or System.Security.SecurityException or IOException)
-        {
-            ResetUpdateOffer("Windows could not save your preference. Your selection applies for this session.");
-        }
-    }
-
-    private void ResetUpdateOffer(string message)
-    {
-        _updateOffer = null;
-        DownloadUpdateButton.Visibility = Visibility.Collapsed;
-        UpdateStatus.Text = message;
-    }
-
-    private async void CheckUpdates_Click(object sender, RoutedEventArgs e)
-    {
-        if (!CheckUpdatesButton.IsEnabled)
-            return;
-
-        var includePrereleases = IncludePrereleases.IsChecked == true;
-        CheckUpdatesButton.IsEnabled = false;
-        IncludePrereleases.IsEnabled = false;
-        ResetUpdateOffer("Checking GitHub for a Windows installer…");
-        try
-        {
-            var latest = await UpdateChecker.CheckAsync(includePrereleases);
-            if (latest is null)
-            {
-                UpdateStatus.Text = includePrereleases
-                    ? "GitHub has no published Windows EXE installer."
-                    : "There is no stable Windows EXE installer yet. Enable pre-release downloads to check beta builds.";
-            }
-            else if (UpdateChecker.CompareVersions(latest.Tag, UpdateChecker.InstalledVersion) <= 0)
-            {
-                UpdateStatus.Text = $"No newer installer found. Latest eligible version: {latest.Tag}.";
-            }
-            else
-            {
-                _updateOffer = latest;
-                DownloadUpdateButton.Content = $"Download {latest.Tag} installer";
-                DownloadUpdateButton.Visibility = Visibility.Visible;
-                UpdateStatus.Text = $"Update available: {latest.Tag}. Close Mission Control before running the installer.";
-            }
-        }
-        catch (Exception error) when (error is HttpRequestException or OperationCanceledException or JsonException or FormatException)
-        {
-            UpdateStatus.Text = "Could not check GitHub for updates. Check your internet connection and try again.";
-        }
-        finally
-        {
-            CheckUpdatesButton.IsEnabled = true;
-            IncludePrereleases.IsEnabled = true;
-        }
-    }
-
-    private void DownloadUpdate_Click(object sender, RoutedEventArgs e)
-    {
-        if (_updateOffer is { } offer)
-            OpenExternalUri(offer.DownloadUrl);
-    }
     private void OpenDiagnostics_Click(object sender, RoutedEventArgs e) =>
         OpenExternalUri(new Uri(DashboardUri, "diagnostics").AbsoluteUri);
 

@@ -34,6 +34,18 @@ internal static class Program
             {
                 start.ArgumentList.Add(argument);
             }
+            if (args is ["--upgrade-from", var installDirectory])
+            {
+                start.ArgumentList.Add("-PreferredRcloneRoot");
+                start.ArgumentList.Add(Path.GetFullPath(installDirectory));
+            }
+            if (args is ["--test-install", var fixture, var programs])
+            {
+                start.ArgumentList.Add("-PreferredRcloneRoot");
+                start.ArgumentList.Add(Path.GetFullPath(fixture));
+                start.ArgumentList.Add("-StartMenuProgramsPath");
+                start.ArgumentList.Add(Path.GetFullPath(programs));
+            }
             if (args is ["--smoke-test"])
             {
                 start.ArgumentList.Add("-UiSmokeTest");

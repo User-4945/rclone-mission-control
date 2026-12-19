@@ -6,7 +6,9 @@
 
 [**Download latest stable release**](https://github.com/User-4945/rclone-mission-control/releases/latest) · [All releases](https://github.com/User-4945/rclone-mission-control/releases) · [Report a bug](https://github.com/User-4945/rclone-mission-control/issues) · [Discussions](https://github.com/User-4945/rclone-mission-control/discussions)
 
-> **Release status:** `v0.1.0` is the published stable release; `v0.1.5-alpha` (Operation Deep Scan) is an experimental preview. `v0.1.8-alpha-3` (Operation AutoMount) is in development and **has not been verified or published**.
+> **Current stable release:** `v0.1.0`. Development builds are published as GitHub pre-releases. Monitoring works without drive mappings or WinFsp. Health checks do not restart mounts or reconnect accounts. Recovery and automatic mounting require explicit operator preferences.
+
+> **Release status:** `v0.1.0` remains the stable release. `v0.1.8-alpha-3` (Operation AutoMount) is a validated pre-release for independent installation, migration and opt-in Windows sign-in mounting.
 >
 > **Independent project:** Not affiliated with, endorsed by or maintained by the official Rclone project. Rclone must be installed separately.
 
@@ -34,17 +36,9 @@ Managing several Rclone cloud remotes can mean switching between commands, logs 
 - **Desktop experience:** WPF window with WebView2, keyboard navigation, and System, Light and Dark appearance modes.
 - **Monitoring-only mode:** no drive mapping or WinFsp required for monitoring.
 
-### In development: Operation AutoMount
+### Operation AutoMount pre-release
 
-The following **are not verified features of the published installer**:
-
-- Automatically adding newly configured remotes to start-up mount preferences.
-- Windows sign-in AutoMount controls and start-up shortcuts.
-- Changing a drive letter directly inside the running dashboard.
-- Independent installation, Windows Installed Apps registration and an uninstaller.
-- Safe migration from legacy Rclone folders.
-
-Please do not assume these functions work until a verified release is published.
+`v0.1.8-alpha-3` adds an independent per-user installation, Windows Installed Apps registration, manifest-aware uninstallation, migration of existing Mission Control state, and opt-in sign-in AutoMount. New remotes are discovered dynamically but remain monitoring-only until the operator assigns a drive and enables AutoMount.
 
 ## Download and install
 
@@ -52,7 +46,7 @@ Please do not assume these functions work until a verified release is published.
 
 - Windows 10 or later; Windows PowerShell 5.1.
 - An existing [Rclone](https://rclone.org/) installation and configured Rclone remotes.
-- .NET 10 Desktop Runtime (x64) and Microsoft Edge WebView2 Evergreen Runtime for the desktop window.
+- Microsoft Edge WebView2 Evergreen Runtime for the desktop window. The Windows EXE is self-contained and does not require a separate .NET installation.
 - [WinFsp](https://winfsp.dev/) **only** if mounting remotes to Windows drive letters.
 
 ### Quick start
@@ -60,7 +54,7 @@ Please do not assume these functions work until a verified release is published.
 1. Install Rclone and configure a remote.
 2. Download the **Windows Setup EXE** from [Releases](https://github.com/User-4945/rclone-mission-control/releases). The published installer is **unsigned**; an optional ZIP is also available.
 3. Close any running Mission Control window and run setup.
-4. Select the existing folder containing `rclone.exe`. **Current releases install Mission Control files alongside Rclone**, not as a separately registered Windows application.
+4. Select the existing folder containing `rclone.exe`. Beginning with `v0.1.8-alpha-3`, Mission Control installs independently under `%LOCALAPPDATA%\Programs\Rclone Mission Control` and references Rclone in its existing location.
 5. Inspect the discovered remotes. Choose a free drive letter or **Monitoring only**; saving preferences does not start mounts.
 6. Launch **Rclone Mission Control** from the Start menu and run a health check.
 
@@ -68,14 +62,14 @@ For ZIP installation, extract the archive and run `MissionControlSetup.bat`.
 
 ### Change mount preferences
 
-The published setup window contains the drive-letter selector. Rerun setup or `Setup-MissionControl.ps1` to change mappings; the planned in-app letter-management interface is not yet available. Occupied or duplicate drive letters are rejected. New remotes start unmapped unless you explicitly configure them.
+The setup window contains the drive-letter selector. Rerun setup or `Setup-MissionControl.ps1` to change mappings. Occupied or duplicate drive letters are rejected. New remotes start unmapped and AutoMount remains disabled unless you explicitly configure it.
 
 The `mounts.json` format is:
 
 ```json
 {
   "mounts": [
-    { "remote": "Example Drive", "drive": "R:" }
+    { "remote": "Example Drive", "drive": "R:", "autoMount": true }
   ]
 }
 ```
@@ -95,9 +89,9 @@ The app can expose a troubleshooting dashboard at `http://localhost:8080/`. Its 
 
 ## Upgrade and removal safety
 
-For a published-version upgrade, close Mission Control, select the **same folder containing Rclone**, and preserve existing saved drive mappings. The installer is designed to leave `rclone.exe`, Rclone configuration, logs, credentials and user preferences intact.
+For an upgrade, close Mission Control, select the same existing Rclone folder, and preserve saved drive mappings. The independent installer updates only Mission Control files and leaves `rclone.exe`, Rclone configuration, remotes, credentials, logs and user preferences intact.
 
-**Do not delete your Rclone directory to remove an old Mission Control installation.** Legacy files share a folder with Rclone. Independent installation and safe migration are still being developed. Review an exact list of exclusively Mission Control-owned files before any manual cleanup.
+**Do not delete your Rclone directory to remove an old Mission Control installation.** Legacy files may share a folder with Rclone. Review an exact list of exclusively Mission Control-owned files before any manual cleanup; never delete `rclone.exe`, `rclone.conf` or configured remotes.
 
 ## Troubleshooting
 
@@ -106,7 +100,7 @@ For a published-version upgrade, close Mission Control, select the **same folder
 | No remotes | Run `rclone listremotes` under the same Windows account and review the configured `rclone.exe` path. |
 | No drive letter | The remote may be in monitoring-only mode; check settings and WinFsp. |
 | Drive letter rejected | It may be occupied by a local, network or virtual drive. |
-| Desktop does not open | Check the .NET Desktop Runtime and WebView2 Evergreen Runtime; try `Start-MissionControl.ps1 -Foreground`. |
+| Desktop does not open | Check the WebView2 Evergreen Runtime; try `Start-MissionControl.ps1 -Foreground`. |
 | Quota unavailable | Some providers do not support Rclone's quota reporting. |
 | Recovery unsuccessful | Review fresh health checks and diagnostic logs rather than assuming success. |
 
@@ -127,13 +121,14 @@ Development regression scripts use synthetic remotes and disposable configuratio
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\tests\Test-MissionControl.ps1"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\tests\Test-AutoMountPreferences.ps1"
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\tests\Test-WindowsInstall.ps1" -RcloneExecutable "C:\path\to\rclone.exe"
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\tests\Test-WindowsSetup.ps1" -RcloneExecutable "C:\path\to\rclone.exe"
 ```
 
 A passing isolated regression check does not prove an unreleased installer or live cloud-mount behaviour is safe. Test installers on disposable Windows environments, and never run destructive tests against real cloud accounts.
 
-[Roadmap](./docs/roadmap.md) · [Preview notes](./docs/release-notes-v0.1.0-preview.md)
+[Roadmap](./docs/roadmap.md) · [v0.1.8-alpha-3 notes](./docs/release-notes-v0.1.8-alpha-3.md) · [Preview notes](./docs/release-notes-v0.1.0-preview.md)
 
 ## Licence
 

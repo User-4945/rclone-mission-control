@@ -1,8 +1,10 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param(
     [string]$SourcePath,
 
     [string]$PreferredRcloneRoot = "C:\Rclone",
+
+    [string]$ApplicationDirectory,
 
     [switch]$Automation,
 
@@ -286,7 +288,7 @@ namespace MissionControl
 function Invoke-MissionControlSetupApply {
     param(
         [Parameter(Mandatory)][string]$InstallPath,
-        [Parameter(Mandatory)][string[]]$DisplayedRemoteNames,
+        [Parameter(Mandatory)][AllowEmptyCollection()][string[]]$DisplayedRemoteNames,
         [Parameter(Mandatory)][object]$Selections,
         [bool]$CreateShortcut,
         [switch]$PreserveMappings,
@@ -300,9 +302,15 @@ function Invoke-MissionControlSetupApply {
         throw "Mission Control installer was not found: $installer"
     }
 
-    & $installer -RcloneInstallPath $root -SourcePath $script:SourceRoot -Force
+    $appRoot = if ($ApplicationDirectory) { $ApplicationDirectory } elseif ($Automation) { $root } else {
+        Join-Path ([Environment]::GetFolderPath("LocalApplicationData")) "Programs\Rclone Mission Control"
+    }
+    $options = @{}
+    if ($appRoot -ne $root) { $options.ApplicationDirectory = $appRoot; $options.ImportLegacySettings = [bool]$PreserveMappings }
+    & $installer -RcloneInstallPath $root -SourcePath $script:SourceRoot -Force @options
 
     $rcloneExecutable = Get-ValidatedRcloneExecutable -InstallPath $root
+    $root = $appRoot
     $currentRemotes = @(Get-ConfiguredRemotes -RcloneExecutable $rcloneExecutable)
     $currentNames = @($currentRemotes | ForEach-Object { [string]$_.Name })
     $shownNames = @($DisplayedRemoteNames)
@@ -699,7 +707,7 @@ function Set-RemoteGridRows {
 }
 
 function Update-RemoteGridChoices {
-    if ($script:UpdatingGrid) {
+    if ($script:UpdatingGrid -or $script:RemoteGrid.Rows.Count -eq 0) {
         return
     }
     $script:UpdatingGrid = $true
@@ -917,6 +925,7 @@ $script:ApplyButton.Add_Click({
             -InstallPath $script:CurrentInstallPath `
             -DisplayedRemoteNames $displayedNames `
             -Selections $choices `
+            -ProgramsPath $StartMenuProgramsPath `
             -CreateShortcut $script:ShortcutCheck.Checked `
             -PreserveMappings:$preserveMappings.Checked
         $shortcutMessage = if ($result.ShortcutPath) {

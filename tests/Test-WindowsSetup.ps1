@@ -1,8 +1,9 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param(
     [Parameter(Mandatory)]
     [ValidateScript({ Test-Path -LiteralPath $_ -PathType Leaf })]
-    [string]$RcloneExecutable
+    [string]$RcloneExecutable,
+    [string]$ExpectedDetectedRoot
 )
 
 Set-StrictMode -Version Latest
@@ -122,7 +123,7 @@ try {
     Assert-True ($emptyUiState.SourceRoot -ceq $ProjectRoot) `
         "Omitting SourcePath must resolve the script's containing directory."
     Assert-True (@($emptyUiState.RemoteNames).Count -eq 0 -and $emptyUiState.ApplyEnabled) `
-        "An empty remote inventory must still allow monitoring-only installation."
+        "An empty remote inventory must still allow monitoring-only installation. Setup reported: $($emptyUiState.StatusText)"
     Write-Output "PASS: omitted SourcePath resolves correctly and empty inventory permits installation"
 
     $invalidSourceOutputPath = Join-Path $FixtureRoot "invalid-source.stdout.txt"
@@ -183,10 +184,19 @@ try {
         "The setup window must provide Refresh remotes."
     Assert-True (@($defaultCheck.ControlNames) -contains "DesktopPrerequisites") `
         "The setup window must explain desktop runtime requirements."
-    if (-not (Test-Path -LiteralPath "C:\Rclone\rclone.exe" -PathType Leaf)) {
-        Assert-True ($null -eq $defaultCheck.DefaultPreselectedPath) `
-            "C:\Rclone should not be preselected when its executable is absent."
+    if ($ExpectedDetectedRoot) {
+        $expected = (Resolve-Path -LiteralPath $ExpectedDetectedRoot -ErrorAction Stop).ProviderPath
+        Assert-True ($defaultCheck.DefaultPreselectedPath -ceq $expected) `
+            "Expected setup to detect '$expected', got '$($defaultCheck.DefaultPreselectedPath)'."
+        Write-Output "PASS: default discovery selected exactly $expected"
     }
+
+    $emptyInstallRoot = Join-Path $FixtureRoot "empty installation directory"
+    New-Item -ItemType Directory -Path $emptyInstallRoot | Out-Null
+    $missing = Invoke-SetupUiSmokeTest -PreferredRoot $emptyInstallRoot
+    Assert-True ($null -eq $missing.DefaultPreselectedPath -and -not $missing.ApplyEnabled) `
+        "Setup must leave the installation unselected and disable Apply when no valid executable exists."
+    Write-Output "PASS: missing installation leaves setup unselected and Apply disabled"
     Write-Output "PASS: WinForms setup window controls and default shortcut selection"
 
     $selectedRootCheck = Invoke-SetupUiSmokeTest
