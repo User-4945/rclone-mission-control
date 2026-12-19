@@ -32,6 +32,7 @@ rclone-v*-windows-amd64/
 MissionControl.Desktop.exe
 dist/
 release/
+artifacts-*/
 *.zip
 *.7z
 *.msi
@@ -49,3 +50,4 @@ Thumbs.db
 
 desktop/publish/
 installer/publish/
+automount-status.json

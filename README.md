@@ -4,7 +4,7 @@
 
 Rclone Mission Control is a local Windows desktop operations centre for checking configured Rclone remotes, reviewing quota and logs, and optionally restarting explicitly managed drive mounts. Its resizable WPF window embeds the existing dashboard with WebView2; the same dashboard remains available at localhost for troubleshooting. Remote names are discovered from the colocated `rclone.exe`.
 
-> **Preview release:** `v0.1.0-preview`. This is an early Windows release. Monitoring works without drive mappings or WinFsp. Health checks do not restart mounts or reconnect accounts. Recovery requires an operator action.
+> **Current stable release:** `v0.1.0`. Development builds are published as GitHub pre-releases. Monitoring works without drive mappings or WinFsp. Health checks do not restart mounts or reconnect accounts. Recovery and automatic mounting require explicit operator preferences.
 
 ## Windows desktop preview
 
@@ -12,7 +12,7 @@ Rclone Mission Control is a local Windows desktop operations centre for checking
 
 Run the EXE, select the folder containing your existing rclone.exe, then open Rclone Mission Control from the Start menu. The app opens in its own window. For the ZIP, extract it and run MissionControlSetup.bat from the extracted folder.
 
-For upgrades, close the desktop window, run the new installer against the same folder, and leave **Keep saved drive mappings** selected. The installer preserves the existing rclone executable, config, Mission Control settings, drive mappings, logs, and snapshots. Refreshing the remote list discovers new remotes without writing mount preferences. To change drive letters deliberately, clear the preserve option and review the choices before applying.
+Beginning with `v0.1.8-alpha-3`, setup installs Mission Control independently under `%LOCALAPPDATA%\Programs\Rclone Mission Control` and references the selected Rclone executable in its existing folder. Leave **Keep saved drive mappings** selected during migration. The installer preserves the Rclone executable, config, Mission Control settings, drive mappings, logs and snapshots. Refreshing the inventory discovers new remotes without assigning a drive or enabling AutoMount.
 
 Use **About → Check for updates** to find the newest eligible Windows EXE installer. Enable **Include pre-release downloads** to check for beta builds. The About page shows the installed version and links to the project contributors. Download and run the installer manually. **Settings → Appearance** offers System, Light, and Dark.
 

@@ -81,20 +81,24 @@ try {
     }
 
     Set-RecoveryState -State "started" -Message "Restarting configured managed mounts."
-    $DriveAlternatives = @(
-        $MountsByRemote.Values |
-            ForEach-Object { [System.Text.RegularExpressions.Regex]::Escape($_.Drive) } |
-            Sort-Object -Unique
-    )
-    $ManagedDrivePattern = '(?i)(?:^|\s)"?(?:{0})"?(?:\s|$)' -f ($DriveAlternatives -join "|")
-    $ManagedMountProcesses = @(
-        Get-CimInstance Win32_Process -ErrorAction Stop |
-            Where-Object {
-                $_.Name -ieq "rclone.exe" -and
-                $_.CommandLine -match '(?i)(?:^|\s)mount\s+' -and
-                $_.CommandLine -match $ManagedDrivePattern
-            }
-    )
+    # Match the command emitted by this installation, including the remote, drive and
+    # log path. A matching drive letter alone cannot establish mount ownership.
+    $managedCommands = foreach ($definition in $RemoteDefinitions) {
+        if (-not $MountsByRemote.ContainsKey($definition.Name)) { continue }
+        $mapping = $MountsByRemote[$definition.Name]
+        $logName = Get-RcloneLogFileName -RemoteName $definition.Name -ConfiguredFileName $mapping.LogFile
+        $logPath = Join-Path $LogDirectory $logName
+        $remoteArgument = [regex]::Escape(('"{0}"' -f $definition.Remote.Replace('"', '\"')))
+        $driveArgument = [regex]::Escape($mapping.Drive)
+        $logArgument = [regex]::Escape(('"{0}"' -f $logPath))
+        "^\s*(?:`"[^`"]+`"|\S+)\s+mount\s+$remoteArgument\s+$driveArgument\s+.*--log-file\s+$logArgument\s+--log-level\s+INFO\s*$"
+    }
+    $ManagedMountProcesses = @(foreach ($candidate in Get-CimInstance Win32_Process -Filter "Name = 'rclone.exe'") {
+        if ($candidate.ExecutablePath -ine $RcloneExe) { continue }
+        foreach ($pattern in $managedCommands) {
+            if ($candidate.CommandLine -cmatch $pattern) { $candidate; break }
+        }
+    })
 
     $initialDriveInventory = Get-WindowsDriveLetterInventory
     foreach ($mountConfiguration in $MountsByRemote.Values) {

@@ -6,6 +6,10 @@ param(
 
     [string]$SourcePath = $PSScriptRoot,
 
+    [string]$ApplicationDirectory,
+
+    [switch]$ImportLegacySettings,
+
     [switch]$Force
 )
 
@@ -15,6 +19,17 @@ $ErrorActionPreference = "Stop"
 $sourceRoot = [System.IO.Path]::GetFullPath($SourcePath)
 $targetRoot = [System.IO.Path]::GetFullPath($RcloneInstallPath)
 $rclonePath = Join-Path $targetRoot "rclone.exe"
+if ($ApplicationDirectory) {
+    $targetRoot = [System.IO.Path]::GetFullPath($ApplicationDirectory)
+    if (Test-Path -LiteralPath (Join-Path $targetRoot "rclone.exe")) {
+        throw "Choose a separate Mission Control application folder."
+    }
+    if ((Test-Path -LiteralPath $targetRoot) -and
+        (Get-ChildItem -LiteralPath $targetRoot -Force | Select-Object -First 1) -and
+        -not (Test-Path -LiteralPath (Join-Path $targetRoot "mission-control-install.json") -PathType Leaf)) {
+        throw "The selected application folder contains an unrecognized installation."
+    }
+}
 
 if (-not (Test-Path -LiteralPath $sourceRoot -PathType Container)) {
     throw "Source folder does not exist: $sourceRoot"
@@ -32,6 +47,10 @@ $appFiles = @(
     "mission-control.ico",
     "mount-clouds.bat",
     "mount-clouds.ps1",
+    "Start-AutoMount.ps1",
+    "Uninstall-MissionControl.ps1",
+    "Set-MissionControlStartup.ps1",
+    "Invoke-MissionControlSignIn.ps1",
     "MissionControlSetup.bat",
     "MissionControlSetup.ps1",
     "MissionControl.Desktop.exe",
@@ -52,6 +71,9 @@ $appFiles = @(
     "docs\release-notes-v0.1.2-beta.md",
     "docs\release-notes-v0.1.4-alpha.md",
     "docs\release-notes-v0.1.5-alpha.md",
+    "docs\release-notes-v0.1.8-alpha-3.md",
+    "docs\screenshots\desktop-light.png",
+    "docs\screenshots\desktop-dark.png",
     "docs\roadmap.md",
     "docs\screenshots\overview.png",
     "docs\screenshots\incident-drawer.png",
@@ -122,11 +144,81 @@ foreach ($exampleName in @("settings", "mounts")) {
     $runtimePath = Join-Path $targetRoot "$exampleName.json"
     $examplePath = Join-Path $targetRoot "$exampleName.example.json"
     if (-not (Test-Path -LiteralPath $runtimePath -PathType Leaf)) {
-        Copy-Item -LiteralPath $examplePath -Destination $runtimePath
+        $legacyFile = Join-Path $RcloneInstallPath "$exampleName.json"
+        if ($ApplicationDirectory -and $ImportLegacySettings -and (Test-Path -LiteralPath $legacyFile -PathType Leaf)) {
+            $legacy = Get-Content -LiteralPath $legacyFile -Raw -Encoding UTF8 | ConvertFrom-Json -ErrorAction Stop
+            if ($exampleName -eq "settings") {
+                $legacy | Add-Member -Force -NotePropertyName rcloneExecutable -NotePropertyValue $rclonePath
+                [IO.File]::WriteAllText($runtimePath, ($legacy | ConvertTo-Json -Depth 32))
+            } else {
+                Copy-Item -LiteralPath $legacyFile -Destination $runtimePath
+            }
+        } elseif ($ApplicationDirectory -and $exampleName -eq "settings") {
+            $initialSettings = Get-Content -LiteralPath $examplePath -Raw -Encoding UTF8 | ConvertFrom-Json
+            $initialSettings.rcloneExecutable = $rclonePath
+            [IO.File]::WriteAllText($runtimePath, ($initialSettings | ConvertTo-Json -Depth 12))
+        } else {
+            Copy-Item -LiteralPath $examplePath -Destination $runtimePath
+        }
+    }
+}
+
+if ($ApplicationDirectory -and $ImportLegacySettings) {
+    foreach ($stateName in @("status.json", "recovery-state.json", "notification-state.json")) {
+        $legacyState = Join-Path $RcloneInstallPath $stateName
+        $installedState = Join-Path $targetRoot $stateName
+        if ((Test-Path -LiteralPath $legacyState -PathType Leaf) -and
+            -not (Test-Path -LiteralPath $installedState)) {
+            $legacyItem = Get-Item -LiteralPath $legacyState
+            if ($legacyItem.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+                throw "Refusing to import linked state file '$stateName'."
+            }
+            Copy-Item -LiteralPath $legacyState -Destination $installedState
+        }
+    }
+
+    $legacyLogs = Join-Path $RcloneInstallPath "logs"
+    $installedLogs = Join-Path $targetRoot "logs"
+    if (Test-Path -LiteralPath $legacyLogs -PathType Container) {
+        $legacyLogDirectory = Get-Item -LiteralPath $legacyLogs
+        if ($legacyLogDirectory.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+            throw "Refusing to import a linked logs directory."
+        }
+        New-Item -ItemType Directory -Path $installedLogs -Force | Out-Null
+        foreach ($legacyLog in Get-ChildItem -LiteralPath $legacyLogs -File) {
+            if ($legacyLog.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+                throw "Refusing to import linked log file '$($legacyLog.Name)'."
+            }
+            $installedLog = Join-Path $installedLogs $legacyLog.Name
+            if (-not (Test-Path -LiteralPath $installedLog)) {
+                Copy-Item -LiteralPath $legacyLog.FullName -Destination $installedLog
+            }
+        }
     }
 }
 
 Write-Host ""
-Write-Host "Mission Control was installed alongside rclone.exe."
+if ($ApplicationDirectory) {
+    $installedFiles = @(foreach ($relativePath in $appFiles) {
+        @{path=$relativePath; sha256=(Get-FileHash -LiteralPath (Join-Path $targetRoot $relativePath)).Hash}
+    })
+    . (Join-Path $sourceRoot "rclone-common.ps1")
+    Write-AtomicJsonFile -Path (Join-Path $targetRoot "mission-control-install.json") -Value @{
+        product="Rclone Mission Control"; version="0.1.8-alpha-3"; files=$installedFiles
+    }
+}
+$standardRoot = Join-Path ([Environment]::GetFolderPath("LocalApplicationData")) "Programs\Rclone Mission Control"
+if ($ApplicationDirectory -and $targetRoot -eq $standardRoot) {
+    $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey("Software\Microsoft\Windows\CurrentVersion\Uninstall\RcloneMissionControl")
+    try {
+        $key.SetValue("DisplayName","Rclone Mission Control")
+        $key.SetValue("DisplayVersion","0.1.8-alpha-3")
+        $key.SetValue("InstallLocation",$targetRoot)
+        $key.SetValue("DisplayIcon",(Join-Path $targetRoot "mission-control.ico"))
+        $uninstaller = Join-Path $targetRoot "Uninstall-MissionControl.ps1"
+        $key.SetValue("UninstallString",('powershell.exe -NoProfile -ExecutionPolicy Bypass -File "{0}"' -f $uninstaller))
+    } finally { $key.Dispose() }
+}
+Write-Host "Mission Control installed at $targetRoot."
 Write-Host "Run MissionControlSetup.bat to review remotes and optional drive mappings."
 Write-Host "Launch Mission Control from the Start menu, or run Start-MissionControl.bat."

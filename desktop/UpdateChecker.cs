@@ -22,7 +22,7 @@ internal static class UpdateChecker
         Client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
     }
 
-    internal static async Task<UpdateOffer?> CheckAsync(bool includePrereleases)
+    internal static async Task<UpdateOffer?> CheckAsync(ReleaseChannel channel)
     {
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(20));
         UpdateOffer? newest = null;
@@ -30,7 +30,7 @@ internal static class UpdateChecker
         {
             var releases = await Client.GetFromJsonAsync<Release[]>(
                 $"{ReleasesApi}?per_page=100&page={page}", deadline.Token) ?? [];
-            var candidate = FindNewest(releases, includePrereleases);
+            var candidate = FindNewest(releases, channel);
             if (candidate is not null && (newest is null || CompareVersions(candidate.Tag, newest.Tag) > 0))
                 newest = candidate;
             if (releases.Length < 100)
@@ -38,13 +38,13 @@ internal static class UpdateChecker
         }
     }
 
-    internal static UpdateOffer? FindNewest(IEnumerable<Release> releases, bool includePrereleases)
+    internal static UpdateOffer? FindNewest(IEnumerable<Release> releases, ReleaseChannel channel)
     {
         UpdateOffer? newest = null;
         foreach (var release in releases)
         {
             if (release.Draft || !TryParseVersion(release.Tag, out _, out var suffix) ||
-                (!includePrereleases && (release.Prerelease || suffix.Length > 0)))
+                !IsEligible(channel, release.Prerelease, suffix))
                 continue;
 
             var expectedName = $"Rclone-Mission-Control-{release.Tag}-Setup.exe";
@@ -56,7 +56,7 @@ internal static class UpdateChecker
             if (asset is null || (newest is not null && CompareVersions(release.Tag, newest.Tag) <= 0))
                 continue;
 
-            newest = new UpdateOffer(release.Tag, asset.Url);
+            newest = new UpdateOffer(release.Tag, asset.Url, asset.Size, asset.Digest, release.Body ?? "");
         }
 
         return newest;
@@ -108,17 +108,32 @@ internal static class UpdateChecker
             part.Length <= 1 || part[0] != '0' || !part.All(char.IsAsciiDigit));
     }
 
-    internal sealed record UpdateOffer(string Tag, string DownloadUrl);
+    internal enum ReleaseChannel { Stable, Beta, Alpha }
+
+    private static bool IsEligible(ReleaseChannel channel, bool prerelease, string suffix)
+    {
+        if (suffix.Length == 0) return !prerelease;
+        return suffix.Split('.', '-')[0] switch
+        {
+            "beta" or "rc" => channel is ReleaseChannel.Beta or ReleaseChannel.Alpha,
+            "alpha" or "preview" => channel == ReleaseChannel.Alpha,
+            _ => false
+        };
+    }
+
+    internal sealed record UpdateOffer(string Tag, string DownloadUrl, long Size, string? Digest, string Notes);
 
     internal sealed record Release(
         [property: JsonPropertyName("tag_name")] string Tag,
         [property: JsonPropertyName("draft")] bool Draft,
         [property: JsonPropertyName("prerelease")] bool Prerelease,
-        [property: JsonPropertyName("assets")] Asset[]? Assets);
+        [property: JsonPropertyName("assets")] Asset[]? Assets,
+        [property: JsonPropertyName("body")] string? Body = null);
 
     internal sealed record Asset(
         [property: JsonPropertyName("name")] string Name,
         [property: JsonPropertyName("state")] string State,
         [property: JsonPropertyName("size")] long Size,
-        [property: JsonPropertyName("browser_download_url")] string Url);
+        [property: JsonPropertyName("browser_download_url")] string Url,
+        [property: JsonPropertyName("digest")] string? Digest = null);
 }

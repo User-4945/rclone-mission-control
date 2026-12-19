@@ -180,6 +180,8 @@
                 <Border Grid.Row="0" Padding="24,16" Background="{DynamicResource WindowBackground}"
                         BorderBrush="{DynamicResource SurfaceBorder}" BorderThickness="0,0,0,1">
                     <DockPanel LastChildFill="True">
+                        <Button x:Name="UpdateNotice" DockPanel.Dock="Right" Visibility="Collapsed" Margin="8,0"
+                                Style="{StaticResource ShellButtonStyle}" Content="Update available" Click="UpdateNotice_Click"/>
                         <Border DockPanel.Dock="Right" VerticalAlignment="Center" Padding="12,7" CornerRadius="8"
                                 Background="{DynamicResource SurfaceBackground}"
                                 BorderBrush="{DynamicResource SurfaceBorder}" BorderThickness="1">
@@ -260,21 +262,29 @@
                                            RequestNavigate="DiagnosticsLink_RequestNavigate">View contributors on GitHub</Hyperlink>
                             </TextBlock>
                             <TextBlock Text="Updates" FontSize="16" FontWeight="SemiBold"/>
-                            <CheckBox x:Name="IncludePrereleases" Content="Include pre-release downloads"
-                                      Foreground="{DynamicResource TextPrimary}" Margin="0,8,0,8"
-                                      Checked="UpdatePreference_Changed" Unchecked="UpdatePreference_Changed"/>
-                            <TextBlock Text="Checks GitHub for Windows installers. Downloads and installation are manual."
-                                       TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,12"/>
+                            <Label Content="_Release channel" Target="{Binding ElementName=ChannelSelector}" Foreground="{DynamicResource TextPrimary}"/>
+                            <ComboBox x:Name="ChannelSelector" Width="180" HorizontalAlignment="Left"
+                                      AutomationProperties.Name="Release channel" SelectionChanged="UpdatePreference_Changed">
+                                <ComboBoxItem Content="Stable"/><ComboBoxItem Content="Beta"/><ComboBoxItem Content="Alpha"/>
+                            </ComboBox>
+                            <CheckBox x:Name="StartupChecks" Content="Check on startup" Foreground="{DynamicResource TextPrimary}"
+                                      Margin="0,10" Checked="UpdatePreference_Changed" Unchecked="UpdatePreference_Changed"/>
                             <WrapPanel>
                                 <Button x:Name="CheckUpdatesButton" Content="Check for updates"
                                         Style="{StaticResource ShellButtonStyle}" Margin="0,0,8,8" Click="CheckUpdates_Click"/>
-                                <Button x:Name="DownloadUpdateButton" Content="Download installer"
-                                        Visibility="Collapsed" Style="{StaticResource ShellButtonStyle}"
-                                        Margin="0,0,0,8" Click="DownloadUpdate_Click"/>
+                                <Button x:Name="DownloadUpdateButton" Content="Download and install" Visibility="Collapsed"
+                                        Style="{StaticResource ShellButtonStyle}" Margin="0,0,8,8" Click="DownloadUpdate_Click"/>
+                                <Button x:Name="LaterButton" Content="Remind tomorrow" Visibility="Collapsed"
+                                        Style="{StaticResource ShellButtonStyle}" Margin="0,0,8,8" Click="Later_Click"/>
+                                <Button x:Name="SkipButton" Content="Skip version" Visibility="Collapsed"
+                                        Style="{StaticResource ShellButtonStyle}" Margin="0,0,8,8" Click="Skip_Click"/>
                             </WrapPanel>
+                            <ProgressBar x:Name="TransferBar" AutomationProperties.Name="Installer download" Height="6" Visibility="Collapsed"/>
+                            <TextBlock x:Name="TransferDetail" Margin="0,4" TextWrapping="Wrap"/>
                             <TextBlock x:Name="UpdateStatus" Text="Updates have not been checked."
                                        TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}"
                                        AutomationProperties.LiveSetting="Polite"/>
+                            <TextBlock x:Name="ReleaseNotes" Margin="0,12,0,0" TextWrapping="Wrap"/>
                         </StackPanel>
                     </ScrollViewer>
                     <Grid x:Name="RecoveryPanel" Visibility="Collapsed" Background="{DynamicResource WindowBackground}">

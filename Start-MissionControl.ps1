@@ -54,8 +54,10 @@ $apiScript = Join-Path $PSScriptRoot "start-api.ps1"
 if (-not (Test-Path -LiteralPath $apiScript -PathType Leaf)) {
     throw "Mission Control API script was not found: $apiScript"
 }
-if (-not (Test-Path -LiteralPath (Join-Path $PSScriptRoot "rclone.exe") -PathType Leaf)) {
-    throw "rclone.exe must be beside the installed Mission Control scripts. Re-run the installer with the Rclone folder."
+$settings = Get-ControlCenterSettings -ProjectRoot $PSScriptRoot
+$rclone = Resolve-RcloneExecutable -ProjectRoot $PSScriptRoot -Settings $settings
+if (-not $rclone) {
+    throw "The configured Rclone executable could not be found. Check the installation path in settings.json."
 }
 
 $dashboardUri = "http://localhost:$Port/"

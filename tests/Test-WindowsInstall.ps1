@@ -249,19 +249,44 @@ try {
         "API reuse must keep the original fixture server process."
     Write-Output "PASS: desktop startup reuses the already-running API"
 
-    $failureRoot = Join-Path $FixtureRoot "desktop API failure fixture"
-    New-Item -Path $failureRoot -ItemType Directory -Force | Out-Null
+    $externalRoot = Join-Path $FixtureRoot "independent desktop fixture"
+    New-Item -Path $externalRoot -ItemType Directory -Force | Out-Null
     foreach ($requiredFile in @("MissionControl.Desktop.exe", "Start-MissionControl.ps1", "rclone-common.ps1", "start-api.ps1")) {
-        Copy-Item -LiteralPath (Join-Path $InstallRoot $requiredFile) -Destination (Join-Path $failureRoot $requiredFile)
+        Copy-Item -LiteralPath (Join-Path $InstallRoot $requiredFile) -Destination (Join-Path $externalRoot $requiredFile)
     }
-    $failureProcess = Start-Process -FilePath (Join-Path $failureRoot "MissionControl.Desktop.exe") `
-        -ArgumentList @("--api-check", "--port", "$port") `
-        -WorkingDirectory $failureRoot `
-        -WindowStyle Hidden `
-        -PassThru -Wait
-    Assert-True ($failureProcess.ExitCode -ne 0) `
-        "The desktop startup check must fail clearly when the colocated Rclone executable is missing."
-    Write-Output "PASS: desktop startup failure is surfaced as a nonzero result"
+    [System.IO.File]::WriteAllText(
+        (Join-Path $externalRoot "settings.json"),
+        (@{ rcloneExecutable = $installedRclone } | ConvertTo-Json),
+        [System.Text.UTF8Encoding]::new($false)
+    )
+    $externalSucceeded = $true
+    $externalError = ""
+    try {
+        & (Join-Path $externalRoot "Start-MissionControl.ps1") -NoBrowser -Port $port | Out-Null
+    }
+    catch {
+        $externalSucceeded = $false
+        $externalError = $_.Exception.Message
+    }
+    Assert-True $externalSucceeded `
+        "An independent installation must use its configured external Rclone executable. $externalError"
+    Write-Output "PASS: independent launcher uses its configured external Rclone executable"
+
+    [System.IO.File]::WriteAllText(
+        (Join-Path $externalRoot "settings.json"),
+        (@{ rcloneExecutable = (Join-Path $externalRoot "missing-rclone.exe") } | ConvertTo-Json),
+        [System.Text.UTF8Encoding]::new($false)
+    )
+    $missingFailedClearly = $false
+    try {
+        & (Join-Path $externalRoot "Start-MissionControl.ps1") -NoBrowser -Port $port | Out-Null
+    }
+    catch {
+        $missingFailedClearly = $_.Exception.Message -match "configured Rclone executable could not be found"
+    }
+    Assert-True $missingFailedClearly `
+        "The launcher must fail clearly when the configured external Rclone executable is missing."
+    Write-Output "PASS: missing configured external Rclone is reported clearly"
 
     Write-Output "RCLONE_VERSION=$((& $installedRclone version | Select-Object -First 1))"
     Write-Output "FIXTURE_ROOT=$FixtureRoot"

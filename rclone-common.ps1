@@ -19,7 +19,8 @@ function Get-ControlCenterSettings {
     $settingsPath = Join-Path $ProjectRoot "settings.json"
     if (Test-Path -LiteralPath $settingsPath -PathType Leaf) {
         try {
-            $loaded = Get-Content -LiteralPath $settingsPath -Raw | ConvertFrom-Json -ErrorAction Stop
+            $loaded = Get-Content -LiteralPath $settingsPath -Raw -Encoding UTF8 |
+                ConvertFrom-Json -ErrorAction Stop
             foreach ($key in @($values.Keys)) {
                 $property = $loaded.PSObject.Properties[$key]
                 if ($property -and $null -ne $property.Value) {
@@ -64,10 +65,17 @@ function Resolve-RcloneExecutable {
         [psobject]$Settings
     )
 
-    $candidates = [System.Collections.Generic.List[string]]::new()
     if (-not [string]::IsNullOrWhiteSpace([string]$Settings.rcloneExecutable)) {
-        $candidates.Add((Resolve-ControlCenterPath -Path $Settings.rcloneExecutable -ProjectRoot $ProjectRoot))
+        $configuredExecutable = Resolve-ControlCenterPath `
+            -Path $Settings.rcloneExecutable `
+            -ProjectRoot $ProjectRoot
+        if (Test-Path -LiteralPath $configuredExecutable -PathType Leaf) {
+            return (Get-Item -LiteralPath $configuredExecutable).FullName
+        }
+        return $null
     }
+
+    $candidates = [System.Collections.Generic.List[string]]::new()
     if (-not [string]::IsNullOrWhiteSpace($env:RCLONE_EXE)) {
         $candidates.Add($env:RCLONE_EXE)
     }
@@ -489,7 +497,7 @@ function Get-ConfiguredMounts {
     }
 
     try {
-        $configuration = Get-Content -LiteralPath $mountsPath -Raw | ConvertFrom-Json -ErrorAction Stop
+        $configuration = Get-Content -LiteralPath $mountsPath -Encoding UTF8 -Raw | ConvertFrom-Json -ErrorAction Stop
     }
     catch {
         throw "Could not read mounts.json: $($_.Exception.Message)"
@@ -533,8 +541,11 @@ function Get-ConfiguredMounts {
         if ($logFile -and [System.IO.Path]::GetFileName($logFile) -ne $logFile) {
             throw "Mount logFile values must be file names, not paths."
         }
+        $autoMount = Get-ObjectPropertyValue -InputObject $mount -Name "autoMount" -DefaultValue $false
+        if ($autoMount -isnot [bool]) { throw "autoMount must be true or false for '$remoteName'." }
         $mountMap.Add($remoteName, [pscustomobject]@{
             Drive = $drive
+            AutoMount = $autoMount
             LogFile = $logFile
         })
     }

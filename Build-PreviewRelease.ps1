@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string]$OutputPath = (Join-Path $PSScriptRoot "dist\Rclone-Mission-Control-v0.1.5-alpha.zip"),
+    [string]$OutputPath = (Join-Path $PSScriptRoot "dist\Rclone-Mission-Control-v0.1.8-alpha-3.zip"),
 
     [string]$DotNetPath = "dotnet.exe"
 )
@@ -51,6 +51,8 @@ $allowList = @(
     "desktop\MainWindow.xaml",
     "desktop\MainWindow.xaml.cs",
     "desktop\UpdateChecker.cs",
+    "desktop\UpdateDownload.cs",
+    "desktop\MainWindow.Updates.cs",
     "Install-MissionControl.ps1",
     "installer\MissionControl.Setup.csproj",
     "installer\Program.cs",
@@ -61,6 +63,10 @@ $allowList = @(
     "MissionControlSetup.ps1",
     "mount-clouds.bat",
     "mount-clouds.ps1",
+    "Start-AutoMount.ps1",
+    "Uninstall-MissionControl.ps1",
+    "Set-MissionControlStartup.ps1",
+    "Invoke-MissionControlSignIn.ps1",
     "mounts.example.json",
     "oauth-reconnect.ps1",
     "oauth-repair.ps1",
@@ -78,6 +84,7 @@ $allowList = @(
     "docs\release-notes-v0.1.2-beta.md",
     "docs\release-notes-v0.1.4-alpha.md",
     "docs\release-notes-v0.1.5-alpha.md",
+    "docs\release-notes-v0.1.8-alpha-3.md",
     "docs\screenshots\desktop-light.png",
     "docs\screenshots\desktop-dark.png",
     "docs\roadmap.md",
@@ -86,6 +93,7 @@ $allowList = @(
     "docs\screenshots\recovery-result.png",
     "tests\Start-SyntheticDashboard.ps1",
     "tests\Test-MissionControl.ps1",
+    "tests\Test-AutoMountPreferences.ps1",
     "tests\Test-WindowsSetup.ps1",
     "tests\Test-WindowsInstall.ps1",
     "tests\fixtures\mock-rclone.cmd"
