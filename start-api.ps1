@@ -1,6 +1,8 @@
 param(
     [ValidateRange(1024, 65535)]
-    [int]$Port = 8080
+    [int]$Port = 8080,
+
+    [string]$StartupDirectory = [Environment]::GetFolderPath("Startup")
 )
 
 $ErrorActionPreference = "Stop"
@@ -14,10 +16,15 @@ $OAuthRecoveryScript = Join-Path $PSScriptRoot "oauth-repair.vbs"
 $OAuthReconnectScript = Join-Path $PSScriptRoot "oauth-reconnect.ps1"
 $RecoveryStateFile = Join-Path $PSScriptRoot "recovery-state.json"
 $CommonScript = Join-Path $PSScriptRoot "rclone-common.ps1"
+$MountPreferencesScript = Join-Path $PSScriptRoot "mount-preferences.ps1"
 if (-not (Test-Path -LiteralPath $CommonScript -PathType Leaf)) {
     throw "Rclone helper module not found: $CommonScript"
 }
 . $CommonScript
+if (-not (Test-Path -LiteralPath $MountPreferencesScript -PathType Leaf)) {
+    throw "Mount preference module not found: $MountPreferencesScript"
+}
+. $MountPreferencesScript
 $Settings = Get-ControlCenterSettings -ProjectRoot $PSScriptRoot
 $HealthScheduleStartedAt = Get-Date
 $HealthScheduleJob = $null
@@ -288,6 +295,7 @@ function Get-CurrentDashboardStatus {
             if ($mount) {
                 $driveChanged = $row.mount -and $row.mount -ne $mount.Drive
                 $row.mount = $mount.Drive
+                $row.autoMount = [bool]$mount.AutoMount
                 if ($driveChanged) {
                     $row.mounted = $null
                     $row.mountStatus = "unchecked"
@@ -298,6 +306,7 @@ function Get-CurrentDashboardStatus {
             }
             else {
                 $row.mount = $null
+                $row.autoMount = $false
                 $row.mounted = $null
                 $row.mountStatus = "unassigned"
             }
@@ -310,6 +319,7 @@ function Get-CurrentDashboardStatus {
                 status = "Unchecked"
                 accessStatus = "unchecked"
                 mount = if ($mount) { $mount.Drive } else { $null }
+                autoMount = [bool]($mount -and $mount.AutoMount)
                 mounted = $null
                 mountStatus = if ($mount) { "unchecked" } else { "unassigned" }
                 quotaStatus = "unchecked"
@@ -531,6 +541,96 @@ function Read-JsonRequestBody {
     }
 }
 
+function Get-MountPreferenceResponse {
+    $currentRcloneExe = Resolve-RcloneExecutable -ProjectRoot $PSScriptRoot -Settings $Settings
+    if (-not $currentRcloneExe) {
+        throw [System.InvalidOperationException]::new("Rclone executable is unavailable.")
+    }
+    $remotes = @(Get-ConfiguredRemotes -RcloneExecutable $currentRcloneExe)
+    $startupScript = Join-Path $PSScriptRoot "Set-MissionControlStartup.ps1"
+    if (-not (Test-Path -LiteralPath $startupScript -PathType Leaf)) {
+        throw "Startup configuration script not found: $startupScript"
+    }
+    $startup = & $startupScript -Action Status -StartupDirectory $StartupDirectory
+    return [ordered]@{
+        ok = $true
+        preferences = @(Get-MissionControlMountPreferences -ProjectRoot $PSScriptRoot -Remotes $remotes)
+        startup = [ordered]@{
+            enabled = [bool]$startup.Enabled
+            launchesDesktop = [bool]($startup.Arguments -match '(?:^|\s)-LaunchDesktop(?:\s|$)')
+            mountsDrives = [bool]($startup.Arguments -match '(?:^|\s)-MountDrives(?:\s|$)')
+        }
+    }
+}
+
+function Set-MountPreferenceFromRequest {
+    param([Parameter(Mandatory)][object]$Payload)
+
+    $remoteProperty = $Payload.PSObject.Properties["remoteName"]
+    $driveProperty = $Payload.PSObject.Properties["drive"]
+    $autoMountProperty = $Payload.PSObject.Properties["autoMount"]
+    if (-not $remoteProperty -or $remoteProperty.Value -isnot [string] -or
+        [string]::IsNullOrWhiteSpace($remoteProperty.Value) -or $remoteProperty.Value.Length -gt 200) {
+        throw [System.ArgumentException]::new("remoteName must be a non-empty configured remote name.")
+    }
+    if (-not $driveProperty -or ($null -ne $driveProperty.Value -and $driveProperty.Value -isnot [string])) {
+        throw [System.ArgumentException]::new("drive must be a drive-letter string or null.")
+    }
+    if (-not $autoMountProperty -or $autoMountProperty.Value -isnot [bool]) {
+        throw [System.ArgumentException]::new("autoMount must be true or false.")
+    }
+
+    $currentRcloneExe = Resolve-RcloneExecutable -ProjectRoot $PSScriptRoot -Settings $Settings
+    if (-not $currentRcloneExe) {
+        throw [System.InvalidOperationException]::new("Rclone executable is unavailable.")
+    }
+    $remotes = @(Get-ConfiguredRemotes -RcloneExecutable $currentRcloneExe)
+    $startupScript = Join-Path $PSScriptRoot "Set-MissionControlStartup.ps1"
+    if (-not (Test-Path -LiteralPath $startupScript -PathType Leaf)) {
+        throw "Startup configuration script not found: $startupScript"
+    }
+
+    # Verify shortcut ownership before changing preferences. An unrelated startup entry is never replaced.
+    $null = & $startupScript -Action Status -StartupDirectory $StartupDirectory
+    $mountsPath = Join-Path $PSScriptRoot "mounts.json"
+    $hadMountsFile = Test-Path -LiteralPath $mountsPath -PathType Leaf
+    $originalMounts = if ($hadMountsFile) {
+        [System.IO.File]::ReadAllText($mountsPath, [System.Text.Encoding]::UTF8)
+    }
+    else { $null }
+
+    try {
+        $result = Set-MissionControlMountPreference -ProjectRoot $PSScriptRoot -Remotes $remotes `
+            -RemoteName $remoteProperty.Value -Drive ([string]$driveProperty.Value) `
+            -AutoMount ([bool]$autoMountProperty.Value)
+        & $startupScript -Action Enable -LaunchDesktop -MountDrives:$result.AnyAutoMount `
+            -StartupDirectory $StartupDirectory -Confirm:$false
+    }
+    catch {
+        if ($hadMountsFile) {
+            [System.IO.File]::WriteAllText(
+                $mountsPath,
+                $originalMounts,
+                [System.Text.UTF8Encoding]::new($false)
+            )
+        }
+        elseif (Test-Path -LiteralPath $mountsPath -PathType Leaf) {
+            [System.IO.File]::Delete($mountsPath)
+        }
+        throw
+    }
+
+    $response = Get-MountPreferenceResponse
+    $response["message"] = if ($result.Drive) {
+        $autoMountState = if ($result.AutoMount) { "enabled" } else { "disabled" }
+        "Saved $($result.Remote) on $($result.Drive). Sign-in AutoMount is $autoMountState for this remote."
+    }
+    else {
+        "Saved $($result.Remote) as monitoring only."
+    }
+    return $response
+}
+
 $listener.Start()
 
 Write-Host ""
@@ -669,8 +769,23 @@ try {
             continue
         }
 
+        if ($context.Request.HttpMethod -eq "GET" -and $path -eq "/mount-preferences") {
+            try {
+                $preferenceData = Get-MountPreferenceResponse
+                Send-Response -Context $context -StatusCode 200 `
+                    -ContentType "application/json; charset=utf-8" `
+                    -Body ($preferenceData | ConvertTo-Json -Depth 12)
+            }
+            catch [System.InvalidOperationException] {
+                Send-Response -Context $context -StatusCode 409 `
+                    -ContentType "application/json; charset=utf-8" `
+                    -Body (@{ ok = $false; message = (Protect-DiagnosticText $_.Exception.Message) } | ConvertTo-Json -Compress)
+            }
+            continue
+        }
+
         if ($context.Request.HttpMethod -ne "POST") {
-            $statusCode = if ($path -in @("/health", "/restart", "/oauth", "/reconnect", "/config")) { 405 } else { 404 }
+            $statusCode = if ($path -in @("/health", "/restart", "/oauth", "/reconnect", "/config", "/mount-preferences")) { 405 } else { 404 }
             Send-Response -Context $context -StatusCode $statusCode `
                 -ContentType "application/json; charset=utf-8" `
                 -Body '{"ok":false,"message":"Use POST for control actions."}'
@@ -786,6 +901,25 @@ try {
                 $result = @{ ok = $true; message = "Rclone configuration opened." } | ConvertTo-Json -Compress
                 Send-Response -Context $context -StatusCode 202 `
                     -ContentType "application/json; charset=utf-8" -Body $result
+            }
+            "/mount-preferences" {
+                try {
+                    $payload = Read-JsonRequestBody -Context $context
+                    $result = Set-MountPreferenceFromRequest -Payload $payload
+                    Send-Response -Context $context -StatusCode 200 `
+                        -ContentType "application/json; charset=utf-8" `
+                        -Body ($result | ConvertTo-Json -Depth 12)
+                }
+                catch [System.ArgumentException] {
+                    Send-Response -Context $context -StatusCode 400 `
+                        -ContentType "application/json; charset=utf-8" `
+                        -Body (@{ ok = $false; message = (Protect-DiagnosticText $_.Exception.Message) } | ConvertTo-Json -Compress)
+                }
+                catch [System.InvalidOperationException] {
+                    Send-Response -Context $context -StatusCode 409 `
+                        -ContentType "application/json; charset=utf-8" `
+                        -Body (@{ ok = $false; message = (Protect-DiagnosticText $_.Exception.Message) } | ConvertTo-Json -Compress)
+                }
             }
             default {
                 Send-Response -Context $context -StatusCode 404 `

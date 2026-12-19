@@ -288,6 +288,7 @@ h2 { margin: 0; font-size: 1.2rem; }
     border-radius: 12px;
     background: rgba(255,255,255,.035);
 }
+.inventory-guidance { margin: 0 0 10px; color: var(--muted-ink); font-size: .8rem; }
 .remote-table { width: 100%; border-collapse: collapse; text-align: left; }
 .remote-table th {
     padding: 11px 14px;
@@ -486,6 +487,14 @@ h2 { margin: 0; font-size: 1.2rem; }
 .diagnostic-item { min-width: 0; padding: 10px; border-radius: 10px; background: rgba(4, 11, 24, .38); }
 .diagnostic-item span { display: block; color: #92a7c7; font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; }
 .diagnostic-item strong { display: block; margin-top: 5px; color: #e6efff; font-size: .83rem; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
+.mount-editor { display: grid; grid-template-columns: minmax(150px, 1fr) minmax(180px, 1.2fr); gap: 12px; align-items: end; }
+.mount-editor label { display: grid; gap: 6px; color: var(--muted-ink); font-size: .78rem; }
+.mount-editor select { width: 100%; min-height: 42px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 9px; font: inherit; }
+.mount-editor .automount-choice { display: flex; align-items: center; gap: 9px; min-height: 42px; color: var(--ink); font-size: .84rem; }
+.mount-editor .automount-choice input { width: 18px; height: 18px; accent-color: var(--accent); }
+.mount-editor-help { grid-column: 1 / -1; margin: 0; color: var(--muted-ink); font-size: .78rem; line-height: 1.5; }
+.mount-editor-actions { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; }
+.mount-editor-status { color: var(--muted-ink); font-size: .78rem; }
 .diagnostic-wide { grid-column: 1 / -1; }
 .drawer-events { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .drawer-event { padding-left: 10px; border-left: 2px solid rgba(104, 183, 255, .45); }
@@ -522,6 +531,8 @@ h2 { margin: 0; font-size: 1.2rem; }
     .section-heading { flex-wrap: wrap; }
     .remote-search { order: 3; width: 100%; }
     .remote-search input { width: 100%; }
+    .mount-editor { grid-template-columns: 1fr; }
+    .mount-editor-help, .mount-editor-actions { grid-column: 1; }
     .remote-table thead { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
     .remote-table, .remote-table tbody, .remote-table tr, .remote-table td { display: block; width: 100%; }
     .remote-table tr.remote-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; padding: 5px 12px 10px; }
@@ -737,7 +748,7 @@ button.primary:hover:not(:disabled) { text-decoration: underline; }
 button.new-remote { background: var(--surface-muted); color: var(--accent-ink); }
 button:not(.primary):hover:not(:disabled), .remote-row:hover { background: var(--hover); }
 .remote-search input::placeholder { color: var(--muted-ink); opacity: 1; }
-button:focus-visible, input:focus-visible, .remote-row:focus-visible {
+button:focus-visible, input:focus-visible, select:focus-visible, .remote-row:focus-visible {
     outline: 2px solid var(--focus);
     outline-offset: 2px;
 }
@@ -898,6 +909,7 @@ button:focus-visible, input:focus-visible, .remote-row:focus-visible {
             </label>
             <span id="remote-count"></span>
         </div>
+        <p class="inventory-guidance">Select a remote to inspect it, assign a Windows drive letter, or opt it into sign-in AutoMount.</p>
         <div class="inventory-wrap">
             <table class="remote-table">
                 <thead>
@@ -1312,6 +1324,106 @@ function openRemoteDetails(remoteName) {
     if (!remoteDrawer.open) remoteDrawer.showModal();
 }
 
+async function renderMountEditor(section, remote) {
+    const loading = document.createElement("p");
+    loading.className = "drawer-empty";
+    loading.textContent = "Loading drive-letter choices...";
+    section.append(loading);
+
+    try {
+        const response = await fetch("/mount-preferences", { cache: "no-store" });
+        const result = await response.json();
+        if (!response.ok || !result.ok) throw new Error(result.message || `Request failed (${response.status}).`);
+        const preference = result.preferences?.find(item => item.remote === remote.name);
+        if (!preference) throw new Error("This remote is no longer in the current Rclone inventory.");
+        if (selectedRemoteName !== remote.name || !remoteDrawer.open) return;
+
+        const editor = document.createElement("div");
+        editor.className = "mount-editor";
+        const driveLabel = document.createElement("label");
+        driveLabel.textContent = "Windows drive letter";
+        const driveSelect = document.createElement("select");
+        driveSelect.setAttribute("aria-label", `Drive letter for ${remote.name}`);
+        const monitoringOption = document.createElement("option");
+        monitoringOption.value = "";
+        monitoringOption.textContent = "Monitoring only (no drive)";
+        driveSelect.append(monitoringOption);
+        const choices = Array.isArray(preference.availableDrives) ? preference.availableDrives : [];
+        if (preference.drive && !choices.includes(preference.drive)) choices.unshift(preference.drive);
+        for (const drive of choices) {
+            const option = document.createElement("option");
+            option.value = drive;
+            option.textContent = drive;
+            driveSelect.append(option);
+        }
+        driveSelect.value = preference.drive || "";
+        driveLabel.append(driveSelect);
+
+        const autoLabel = document.createElement("label");
+        autoLabel.className = "automount-choice";
+        const autoMount = document.createElement("input");
+        autoMount.type = "checkbox";
+        autoMount.checked = Boolean(preference.autoMount);
+        autoMount.disabled = !driveSelect.value;
+        const autoText = document.createElement("span");
+        autoText.textContent = "Mount this drive when I sign in";
+        autoLabel.append(autoMount, autoText);
+
+        const help = document.createElement("p");
+        help.className = "mount-editor-help";
+        help.textContent = "Save updates mounts.json and Mission Control's owned Windows Startup Apps entry. It does not mount, disconnect, or restart any drive now.";
+        const actions = document.createElement("div");
+        actions.className = "mount-editor-actions";
+        const save = document.createElement("button");
+        save.type = "button";
+        save.className = "primary";
+        save.textContent = "Save drive preference";
+        const status = document.createElement("span");
+        status.className = "mount-editor-status";
+        status.textContent = result.startup?.enabled ? "Startup Apps entry enabled" : "Startup Apps entry will be enabled when saved";
+        actions.append(save, status);
+        editor.append(driveLabel, autoLabel, help, actions);
+        section.replaceChildren(section.querySelector("h3"), editor);
+
+        driveSelect.addEventListener("change", () => {
+            autoMount.disabled = !driveSelect.value;
+            if (!driveSelect.value) autoMount.checked = false;
+        });
+        save.addEventListener("click", async () => {
+            save.disabled = true;
+            driveSelect.disabled = true;
+            autoMount.disabled = true;
+            status.textContent = "Saving...";
+            try {
+                const saveResponse = await fetch("/mount-preferences", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        remoteName: remote.name,
+                        drive: driveSelect.value || null,
+                        autoMount: Boolean(autoMount.checked)
+                    })
+                });
+                const saveResult = await saveResponse.json();
+                if (!saveResponse.ok || !saveResult.ok) {
+                    throw new Error(saveResult.message || `Request failed (${saveResponse.status}).`);
+                }
+                showNotice(saveResult.message, "success");
+                await loadStatus();
+                if (selectedRemoteName === remote.name && remoteDrawer.open) renderRemoteDrawer();
+            } catch (error) {
+                status.textContent = redactDisplayedText(error.message);
+                showNotice(`Drive preference was not saved: ${redactDisplayedText(error.message)}`, "error");
+                save.disabled = false;
+                driveSelect.disabled = false;
+                autoMount.disabled = !driveSelect.value;
+            }
+        });
+    } catch (error) {
+        loading.textContent = `Drive preferences are unavailable: ${redactDisplayedText(error.message)}`;
+    }
+}
+
 function renderRemoteDrawer() {
     const remote = currentStatus?.remotes?.find(item => item.name === selectedRemoteName);
     if (!remote) return;
@@ -1339,6 +1451,10 @@ function renderRemoteDrawer() {
     addDiagnosticField(connectionGrid, "Last successful mount", remote.lastSuccessfulMountAt ? formatTime(remote.lastSuccessfulMountAt, true) : "No recorded observation");
     addDiagnosticField(connectionGrid, "Consecutive failed checks", remote.consecutiveFailures ?? "Not recorded");
     body.append(connection);
+
+    const mountSection = createDrawerSection("Drive mapping and sign-in AutoMount");
+    body.append(mountSection);
+    renderMountEditor(mountSection, remote);
 
     const diagnostics = getDiagnostics(remote);
     const diagnosticSection = createDrawerSection("Problem analysis");
@@ -1496,7 +1612,7 @@ function renderRemote(remote) {
     if (remote.mount) {
         const drive = document.createElement("small");
         drive.className = "remote-cell-name";
-        drive.textContent = remote.mount;
+        drive.textContent = remote.autoMount ? `${remote.mount} · AutoMount at sign-in` : remote.mount;
         mountContent.append(drive);
     }
     mountCell.append(mountContent);

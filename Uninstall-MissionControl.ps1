@@ -1,5 +1,8 @@
 [CmdletBinding(SupportsShouldProcess,ConfirmImpact="High")]
-param()
+param(
+    [string]$StartupDirectory = [Environment]::GetFolderPath("Startup"),
+    [string]$ProgramsPath = [Environment]::GetFolderPath([Environment+SpecialFolder]::Programs)
+)
 $ErrorActionPreference = "Stop"
 $root = $PSScriptRoot
 $manifestPath = Join-Path $root "mission-control-install.json"
@@ -28,6 +31,42 @@ $targets=foreach($file in $manifest.files) {
     $path
 }
 if ($PSCmdlet.ShouldProcess($root,"Remove verified Mission Control application files")) {
+    $startupManager = Join-Path $root "Set-MissionControlStartup.ps1"
+    if (Test-Path -LiteralPath $startupManager -PathType Leaf) {
+        try {
+            & $startupManager -Action Disable -StartupDirectory $StartupDirectory -Confirm:$false
+        }
+        catch {
+            Write-Warning "Keeping the Startup Apps shortcut because Mission Control could not verify ownership: $($_.Exception.Message)"
+        }
+    }
+
+    if ($programsPath) {
+        $startMenuShortcut = Join-Path $programsPath "Rclone Mission Control.lnk"
+        if (Test-Path -LiteralPath $startMenuShortcut -PathType Leaf) {
+            try {
+                if (-not ("MissionControlStartup.ShellLink" -as [type])) {
+                    throw "Unicode-safe shortcut inspection is unavailable."
+                }
+                $shortcut = [MissionControlStartup.ShellLink]::Read($startMenuShortcut)
+                $expectedTarget = Join-Path $root "MissionControl.Desktop.exe"
+                if ([string]::Equals(
+                    [IO.Path]::GetFullPath([string]$shortcut[0]),
+                    [IO.Path]::GetFullPath($expectedTarget),
+                    [StringComparison]::OrdinalIgnoreCase
+                )) {
+                    [IO.File]::Delete($startMenuShortcut)
+                }
+                else {
+                    Write-Warning "Keeping the Start menu shortcut because it does not target this installation."
+                }
+            }
+            catch {
+                Write-Warning "Keeping the Start menu shortcut because Mission Control could not verify ownership: $($_.Exception.Message)"
+            }
+        }
+    }
+
     foreach($path in $targets){[IO.File]::Delete($path)}
     [IO.File]::Delete($manifestPath)
     $subkey = "Software\Microsoft\Windows\CurrentVersion\Uninstall\RcloneMissionControl"

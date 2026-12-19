@@ -17,6 +17,7 @@ $FixtureRoot = Join-Path ([System.IO.Path]::GetTempPath()) `
 $InstallRoot = Join-Path $FixtureRoot "Rclone install with spaces"
 $ConfigRoot = Join-Path $FixtureRoot "synthetic config"
 $ProgramsRoot = Join-Path $FixtureRoot "Start Menu Programs"
+$StartupRoot = Join-Path $FixtureRoot "Startup"
 $DataRoot = Join-Path $FixtureRoot "synthetic data"
 $ConfigPath = Join-Path $ConfigRoot "rclone.conf"
 $SetupScript = Join-Path $ProjectRoot "MissionControlSetup.ps1"
@@ -41,8 +42,10 @@ function Invoke-SetupAutomation {
                 -RcloneInstallPath $InstallRoot `
                 -SelectionsPath $SelectionsPath `
                 -StartMenuProgramsPath $ProgramsRoot `
+                -StartupDirectory $StartupRoot `
                 -PreferredRcloneRoot $InstallRoot `
-                -CreateStartMenuShortcut
+                -CreateStartMenuShortcut `
+                -RegisterStartup
         )
     }
     catch {
@@ -89,6 +92,7 @@ try {
     New-Item -Path $InstallRoot -ItemType Directory -Force | Out-Null
     New-Item -Path $ConfigRoot -ItemType Directory -Force | Out-Null
     New-Item -Path $ProgramsRoot -ItemType Directory -Force | Out-Null
+    New-Item -Path $StartupRoot -ItemType Directory -Force | Out-Null
     New-Item -Path $DataRoot -ItemType Directory -Force | Out-Null
     $fakeDotNetRoot = Join-Path $FixtureRoot "fake dotnet"
     $fakeDotNetDesktopRuntime = Join-Path $fakeDotNetRoot "shared\Microsoft.WindowsDesktop.App\10.0.0"
@@ -176,6 +180,8 @@ try {
         "The setup window title is incorrect."
     Assert-True ($defaultCheck.ShortcutCheckedByDefault -eq $true) `
         "Create Start menu shortcut must be enabled by default."
+    Assert-True ($defaultCheck.StartupCheckedByDefault -eq $true) `
+        "Start Mission Control at sign-in must be enabled by default."
     Assert-True (@($defaultCheck.ControlNames) -contains "BrowseRcloneFolder") `
         "The setup window must provide a folder browser."
     Assert-True (@($defaultCheck.ControlNames) -contains "OpenRcloneConfig") `
@@ -207,6 +213,8 @@ try {
         "The setup inventory must preserve exact remote names."
     Assert-True (@($selectedRootCheck.DriveChoices[0].Choices) -contains "Monitoring only") `
         "Each remote must offer monitoring-only mode. Status: $($selectedRootCheck.StatusText). Choices: $($selectedRootCheck.DriveChoices | ConvertTo-Json -Depth 6 -Compress)"
+    Assert-True (@($selectedRootCheck.DriveChoices | Where-Object { $_.AutoMount }).Count -eq 0) `
+        "AutoMount must remain opt-in for every remote on a clean setup."
     foreach ($remoteRow in @($selectedRootCheck.DriveChoices)) {
         foreach ($occupiedDrive in $inventory.Keys) {
             if ($remoteRow.Selected -ne $occupiedDrive) {
@@ -239,6 +247,16 @@ try {
         "The shortcut working directory is incorrect."
     Assert-True ($shortcutProperties[2] -ceq (Join-Path $InstallRoot "mission-control.ico")) `
         "The shortcut does not use the Mission Control radar icon."
+    $startupShortcutPath = Join-Path $StartupRoot "Rclone Mission Control.lnk"
+    Assert-True ($firstApply.StartupRegistered -and
+        (Test-Path -LiteralPath $startupShortcutPath -PathType Leaf)) `
+        "Setup did not register Mission Control in the disposable Startup Apps folder."
+    $startupStatus = & (Join-Path $InstallRoot "Set-MissionControlStartup.ps1") `
+        -Action Status -StartupDirectory $StartupRoot
+    Assert-True ($startupStatus.Enabled -and
+        $startupStatus.Arguments -match '(?:^|\s)-LaunchDesktop(?:\s|$)' -and
+        $startupStatus.Arguments -notmatch '(?:^|\s)-MountDrives(?:\s|$)') `
+        "Setup did not create the expected owned desktop-only Startup Apps entry."
 
     $savedConfiguration = Get-Content -LiteralPath (Join-Path $InstallRoot "mounts.json") `
         -Raw -Encoding UTF8 | ConvertFrom-Json -ErrorAction Stop
@@ -248,7 +266,7 @@ try {
     Assert-True (@($savedConfiguration.mounts | Where-Object {
         $_.remote -ceq "München Drive"
     }).Count -eq 0) "Monitoring-only selection must not create a mount mapping."
-    Write-Output "PASS: drive preferences saved without starting mounts and shortcut target verified"
+    Write-Output "PASS: drive preferences saved, Startup Apps registered, and shortcuts verified"
 
     $savedUiState = Invoke-SetupUiSmokeTest
     $savedRow = @($savedUiState.DriveChoices | Where-Object { $_.Remote -ceq "Archive Europe" })

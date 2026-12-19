@@ -398,7 +398,14 @@ function Get-WindowsDriveLetterInventory {
         }
     }
 
-    foreach ($drive in @(Get-CimInstance -ClassName Win32_LogicalDisk -ErrorAction SilentlyContinue)) {
+    $logicalDisks = try {
+        @(Get-CimInstance -ClassName Win32_LogicalDisk -ErrorAction Stop)
+    }
+    catch {
+        # DriveInfo and FileSystem PSDrives above remain authoritative when CIM is unavailable.
+        @()
+    }
+    foreach ($drive in $logicalDisks) {
         if ($drive.DeviceID -match "^[A-Za-z]:$") {
             $letter = $drive.DeviceID.ToUpperInvariant()
             if (-not $inventory.ContainsKey($letter)) {

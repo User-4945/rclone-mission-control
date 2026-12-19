@@ -16,7 +16,11 @@ param(
 
     [string]$StartMenuProgramsPath,
 
+    [string]$StartupDirectory = [Environment]::GetFolderPath("Startup"),
+
     [switch]$CreateStartMenuShortcut,
+
+    [switch]$RegisterStartup,
 
     [switch]$KeepSavedMappings
 )
@@ -167,17 +171,17 @@ function Read-MissionControlMountConfiguration {
 function Get-SetupSelectionMap {
     param([Parameter(Mandatory)][object]$Selections)
 
-    $selectionMap = [System.Collections.Generic.Dictionary[string, string]]::new(
+    $selectionMap = [System.Collections.Generic.Dictionary[string, object]]::new(
         [System.StringComparer]::Ordinal
     )
     if ($Selections -is [System.Collections.IDictionary]) {
         foreach ($key in $Selections.Keys) {
-            $selectionMap[[string]$key] = [string]$Selections[$key]
+            $selectionMap[[string]$key] = $Selections[$key]
         }
     }
     else {
         foreach ($property in $Selections.PSObject.Properties) {
-            $selectionMap[$property.Name] = [string]$property.Value
+            $selectionMap[$property.Name] = $property.Value
         }
     }
     return $selectionMap
@@ -290,7 +294,11 @@ function Invoke-MissionControlSetupApply {
         [Parameter(Mandatory)][string]$InstallPath,
         [Parameter(Mandatory)][AllowEmptyCollection()][string[]]$DisplayedRemoteNames,
         [Parameter(Mandatory)][object]$Selections,
+        [Parameter(Mandatory)][object]$AutoMountSelections,
         [bool]$CreateShortcut,
+        [bool]$ConfigureStartup,
+        [bool]$StartAtSignIn,
+        [string]$StartupDirectory,
         [switch]$PreserveMappings,
         [string]$ProgramsPath
     )
@@ -325,12 +333,19 @@ function Invoke-MissionControlSetupApply {
     }
     else {
         $selectionMap = Get-SetupSelectionMap -Selections $Selections
+        $autoMountMap = Get-SetupSelectionMap -Selections $AutoMountSelections
         if ($selectionMap.Count -ne $currentNames.Count) {
             throw "Drive choices do not match the current remote inventory."
+        }
+        if ($autoMountMap.Count -ne $currentNames.Count) {
+            throw "AutoMount choices do not match the current remote inventory."
         }
         foreach ($name in $currentNames) {
             if (-not $selectionMap.ContainsKey($name)) {
                 throw "No drive choice was provided for remote '$name'."
+            }
+            if (-not $autoMountMap.ContainsKey($name) -or $autoMountMap[$name] -isnot [bool]) {
+                throw "No valid AutoMount choice was provided for remote '$name'."
             }
         }
         foreach ($name in @($selectionMap.Keys)) {
@@ -404,11 +419,13 @@ function Invoke-MissionControlSetupApply {
             if ($existingByRemote.ContainsKey($name)) {
                 $mappingEntry = ConvertTo-SetupOrderedMap -InputObject $existingByRemote[$name].Mapping
                 $mappingEntry["drive"] = $drive
+                $mappingEntry["autoMount"] = [bool]$autoMountMap[$name]
             }
             else {
                 $mappingEntry = [ordered]@{
                     remote = $name
                     drive = $drive
+                    autoMount = [bool]$autoMountMap[$name]
                 }
             }
             $updatedMappings.Add($mappingEntry)
@@ -418,6 +435,24 @@ function Invoke-MissionControlSetupApply {
         $newConfiguration["mounts"] = $updatedMappings.ToArray()
         Write-AtomicJsonFile -Path $mountConfiguration.Path -Value $newConfiguration -Depth 10
         $mountCount = $updatedMappings.Count
+    }
+
+    $configuredMounts = Get-ConfiguredMounts -ProjectRoot $root -Remotes $currentRemotes
+    $autoMountCount = @($configuredMounts.Values | Where-Object { $_.AutoMount }).Count
+    $startupRegistered = $false
+    if ($ConfigureStartup) {
+        $startupScript = Join-Path $root "Set-MissionControlStartup.ps1"
+        if (-not (Test-Path -LiteralPath $startupScript -PathType Leaf)) {
+            throw "The installed startup configuration script was not found: $startupScript"
+        }
+        if ($StartAtSignIn -or $autoMountCount -gt 0) {
+            & $startupScript -Action Enable -LaunchDesktop:$StartAtSignIn `
+                -MountDrives:($autoMountCount -gt 0) -StartupDirectory $StartupDirectory -Confirm:$false
+            $startupRegistered = $true
+        }
+        else {
+            & $startupScript -Action Disable -StartupDirectory $StartupDirectory -Confirm:$false
+        }
     }
 
     $shortcutPath = $null
@@ -456,7 +491,9 @@ function Invoke-MissionControlSetupApply {
         RcloneExecutable = $rcloneExecutable
         RemoteCount = $currentNames.Count
         MountCount = $mountCount
+        AutoMountCount = $autoMountCount
         ShortcutPath = $shortcutPath
+        StartupRegistered = $startupRegistered
     }
 }
 
@@ -469,12 +506,20 @@ if ($Automation) {
         ConvertFrom-Json -ErrorAction Stop
     $rclone = Get-ValidatedRcloneExecutable -InstallPath $RcloneInstallPath
     $remotes = @(Get-ConfiguredRemotes -RcloneExecutable $rclone)
+    $automationAutoMount = [ordered]@{}
+    foreach ($remote in $remotes) {
+        $automationAutoMount[[string]$remote.Name] = $false
+    }
     $result = Invoke-MissionControlSetupApply `
         -InstallPath $RcloneInstallPath `
         -DisplayedRemoteNames @($remotes | ForEach-Object { [string]$_.Name }) `
         -Selections $selections `
+        -AutoMountSelections $automationAutoMount `
         -PreserveMappings:$KeepSavedMappings `
         -CreateShortcut ([bool]$CreateStartMenuShortcut) `
+        -ConfigureStartup:$RegisterStartup `
+        -StartAtSignIn:$RegisterStartup `
+        -StartupDirectory $StartupDirectory `
         -ProgramsPath $StartMenuProgramsPath
     $result | Add-Member -NotePropertyName DefaultPreselectedPath `
         -NotePropertyValue (Get-DefaultRcloneInstallPath -PreferredPath $PreferredRcloneRoot)
@@ -490,8 +535,8 @@ $script:SetupForm = New-Object System.Windows.Forms.Form
 $script:SetupForm.Text = "Rclone Mission Control Setup"
 $script:SetupForm.Icon = [System.Drawing.Icon]::new((Join-Path $script:SourceRoot "mission-control.ico"))
 $script:SetupForm.StartPosition = "CenterScreen"
-$script:SetupForm.MinimumSize = New-Object System.Drawing.Size(760, 570)
-$script:SetupForm.Size = New-Object System.Drawing.Size(900, 690)
+$script:SetupForm.MinimumSize = New-Object System.Drawing.Size(760, 650)
+$script:SetupForm.Size = New-Object System.Drawing.Size(900, 760)
 $script:SetupForm.Font = New-Object System.Drawing.Font("Segoe UI", 9)
 $script:SetupForm.BackColor = [System.Drawing.Color]::FromArgb(16, 25, 43)
 $script:SetupForm.ForeColor = [System.Drawing.Color]::FromArgb(232, 239, 251)
@@ -580,7 +625,7 @@ else {
 $script:RemoteGrid = New-Object System.Windows.Forms.DataGridView
 $script:RemoteGrid.Name = "RemoteMappings"
 $script:RemoteGrid.Location = New-Object System.Drawing.Point(26, 231)
-$script:RemoteGrid.Size = New-Object System.Drawing.Size(829, 319)
+$script:RemoteGrid.Size = New-Object System.Drawing.Size(829, 300)
 $script:RemoteGrid.Anchor = "Top,Bottom,Left,Right"
 $script:RemoteGrid.AllowUserToAddRows = $false
 $script:RemoteGrid.AllowUserToDeleteRows = $false
@@ -605,16 +650,22 @@ $driveColumn.Name = "drive"
 $driveColumn.HeaderText = "Windows drive mapping"
 $driveColumn.FlatStyle = "Flat"
 $script:RemoteGrid.Columns.Add($driveColumn) | Out-Null
+$autoMountColumn = New-Object System.Windows.Forms.DataGridViewCheckBoxColumn
+$autoMountColumn.Name = "autoMount"
+$autoMountColumn.HeaderText = "Mount at sign-in"
+$autoMountColumn.ThreeState = $false
+$script:RemoteGrid.Columns.Add($autoMountColumn) | Out-Null
 $script:RemoteGrid.Columns["remote"].ReadOnly = $true
-$script:RemoteGrid.Columns["remote"].FillWeight = 58
-$script:RemoteGrid.Columns["drive"].FillWeight = 42
+$script:RemoteGrid.Columns["remote"].FillWeight = 48
+$script:RemoteGrid.Columns["drive"].FillWeight = 34
+$script:RemoteGrid.Columns["autoMount"].FillWeight = 18
 $script:SetupForm.Controls.Add($script:RemoteGrid)
 
 $mappingHint = New-Object System.Windows.Forms.Label
-$mappingHint.Text = "2. Review your drives. Keep saved mappings for an update. Clear that option only if you want to apply the drive choices above. Setup does not start mounts."
+$mappingHint.Text = "2. Choose a drive letter or Monitoring only for each remote. Mount at sign-in is optional. Editing a row automatically switches from preserving saved mappings to applying these choices."
 $mappingHint.AutoSize = $false
 $mappingHint.Anchor = "Bottom,Left,Right"
-$mappingHint.Location = New-Object System.Drawing.Point(26, 558)
+$mappingHint.Location = New-Object System.Drawing.Point(26, 540)
 $mappingHint.Size = New-Object System.Drawing.Size(829, 36)
 $script:SetupForm.Controls.Add($mappingHint)
 
@@ -624,29 +675,46 @@ $script:ShortcutCheck.Text = "Create Start menu shortcut"
 $script:ShortcutCheck.Checked = $true
 $script:ShortcutCheck.AutoSize = $true
 $script:ShortcutCheck.Anchor = "Bottom,Left"
-$script:ShortcutCheck.Location = New-Object System.Drawing.Point(26, 604)
+$script:ShortcutCheck.Location = New-Object System.Drawing.Point(26, 612)
 $script:SetupForm.Controls.Add($script:ShortcutCheck)
 
 $preserveMappings = New-Object System.Windows.Forms.CheckBox
 $preserveMappings.Text = "Keep saved drive mappings (recommended for updates)"
-$preserveMappings.Checked = $true
+$preserveMappings.Checked = $false
 $preserveMappings.AutoSize = $true
 $preserveMappings.Anchor = "Bottom,Left"
-$preserveMappings.Location = New-Object System.Drawing.Point(202, 604)
+$preserveMappings.Location = New-Object System.Drawing.Point(26, 582)
 $script:SetupForm.Controls.Add($preserveMappings)
+
+$script:StartupCheck = New-Object System.Windows.Forms.CheckBox
+$script:StartupCheck.Name = "StartAtSignIn"
+$script:StartupCheck.Text = "Start Mission Control when I sign in (adds it to Windows Startup Apps)"
+$script:StartupCheck.Checked = $true
+$script:StartupCheck.AutoSize = $true
+$script:StartupCheck.Anchor = "Bottom,Left"
+$script:StartupCheck.Location = New-Object System.Drawing.Point(202, 612)
+$script:SetupForm.Controls.Add($script:StartupCheck)
+
+$startupHint = New-Object System.Windows.Forms.Label
+$startupHint.Text = "AutoMount is opt-in per remote above. Setup saves preferences; it does not mount or disconnect drives now."
+$startupHint.AutoSize = $false
+$startupHint.Anchor = "Bottom,Left,Right"
+$startupHint.Location = New-Object System.Drawing.Point(26, 642)
+$startupHint.Size = New-Object System.Drawing.Size(829, 24)
+$script:SetupForm.Controls.Add($startupHint)
 $script:ApplyButton = New-Object System.Windows.Forms.Button
 $script:ApplyButton.Name = "InstallAndApply"
 $script:ApplyButton.Text = "Install Mission Control"
 $script:ApplyButton.Enabled = $false
 $script:ApplyButton.Anchor = "Bottom,Right"
-$script:ApplyButton.Location = New-Object System.Drawing.Point(645, 596)
+$script:ApplyButton.Location = New-Object System.Drawing.Point(645, 670)
 $script:ApplyButton.Size = New-Object System.Drawing.Size(210, 38)
 $script:SetupForm.Controls.Add($script:ApplyButton)
 
 $cancelButton = New-Object System.Windows.Forms.Button
 $cancelButton.Text = "Cancel"
 $cancelButton.Anchor = "Bottom,Right"
-$cancelButton.Location = New-Object System.Drawing.Point(540, 596)
+$cancelButton.Location = New-Object System.Drawing.Point(540, 670)
 $cancelButton.Size = New-Object System.Drawing.Size(95, 38)
 $cancelButton.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
 $script:SetupForm.Controls.Add($cancelButton)
@@ -669,6 +737,19 @@ function Get-GridSelections {
         $value = [string]$row.Cells["drive"].Value
         if ($name) {
             $selections[$name] = if ([string]::IsNullOrWhiteSpace($value)) { "Monitoring only" } else { $value }
+        }
+    }
+    return $selections
+}
+
+function Get-GridAutoMountSelections {
+    $selections = [System.Collections.Generic.Dictionary[string, bool]]::new(
+        [System.StringComparer]::Ordinal
+    )
+    foreach ($row in $script:RemoteGrid.Rows) {
+        $name = [string]$row.Cells["remote"].Value
+        if ($name) {
+            $selections[$name] = [bool]$row.Cells["autoMount"].Value
         }
     }
     return $selections
@@ -697,6 +778,11 @@ function Set-RemoteGridRows {
                 $cell.Items.Add($savedValue) | Out-Null
             }
             $cell.Value = $savedValue
+            $row.Cells["autoMount"].Value = [bool](
+                $script:SavedMappings.ContainsKey([string]$remote.Name) -and
+                $script:SavedMappings[[string]$remote.Name].AutoMount -and
+                $savedValue -ne "Monitoring only"
+            )
         }
     }
     finally {
@@ -774,8 +860,10 @@ function Read-SelectedRootMappings {
         $script:SavedMappings.Add($name, [pscustomobject]@{
             Mapping = $mapping
             Drive = $drive.TrimEnd(":").ToUpperInvariant() + ":"
+            AutoMount = [bool](Get-ObjectPropertyValue -InputObject $mapping -Name "autoMount" -DefaultValue $false)
         })
     }
+    $preserveMappings.Checked = $script:SavedMappings.Count -gt 0
 }
 
 function Refresh-RemoteInventory {
@@ -888,8 +976,31 @@ $script:RemoteGrid.add_CurrentCellDirtyStateChanged({
 $script:RemoteGrid.add_CellValueChanged({
     $currentCell = $script:RemoteGrid.CurrentCell
     if ($script:UpdatingGrid -or -not $currentCell -or
-        $currentCell.ColumnIndex -ne $script:RemoteGrid.Columns["drive"].Index) {
+        $currentCell.ColumnIndex -notin @(
+            $script:RemoteGrid.Columns["drive"].Index,
+            $script:RemoteGrid.Columns["autoMount"].Index
+        )) {
         return
+    }
+    $preserveMappings.Checked = $false
+    if ($currentCell.ColumnIndex -eq $script:RemoteGrid.Columns["autoMount"].Index) {
+        $row = $script:RemoteGrid.Rows[$currentCell.RowIndex]
+        if ([bool]$row.Cells["autoMount"].Value -and
+            [string]$row.Cells["drive"].Value -eq "Monitoring only") {
+            $row.Cells["autoMount"].Value = $false
+            [System.Windows.Forms.MessageBox]::Show(
+                $script:SetupForm,
+                "Choose a drive letter before enabling Mount at sign-in.",
+                "Drive letter required",
+                [System.Windows.Forms.MessageBoxButtons]::OK,
+                [System.Windows.Forms.MessageBoxIcon]::Information
+            ) | Out-Null
+        }
+        return
+    }
+    $changedRow = $script:RemoteGrid.Rows[$currentCell.RowIndex]
+    if ([string]$changedRow.Cells["drive"].Value -eq "Monitoring only") {
+        $changedRow.Cells["autoMount"].Value = $false
     }
     $selections = Get-GridSelections
     $seen = [System.Collections.Generic.HashSet[string]]::new(
@@ -920,13 +1031,18 @@ $script:RemoteGrid.add_CellValueChanged({
 $script:ApplyButton.Add_Click({
     try {
         $choices = Get-GridSelections
+        $autoMountChoices = Get-GridAutoMountSelections
         $displayedNames = @($script:RemoteDefinitions | ForEach-Object { [string]$_.Name })
         $result = Invoke-MissionControlSetupApply `
             -InstallPath $script:CurrentInstallPath `
             -DisplayedRemoteNames $displayedNames `
             -Selections $choices `
+            -AutoMountSelections $autoMountChoices `
             -ProgramsPath $StartMenuProgramsPath `
             -CreateShortcut $script:ShortcutCheck.Checked `
+            -ConfigureStartup $true `
+            -StartAtSignIn $script:StartupCheck.Checked `
+            -StartupDirectory $StartupDirectory `
             -PreserveMappings:$preserveMappings.Checked
         $shortcutMessage = if ($result.ShortcutPath) {
             "Start menu shortcut: $($result.ShortcutPath)"
@@ -936,7 +1052,7 @@ $script:ApplyButton.Add_Click({
         }
         $launch = [System.Windows.Forms.MessageBox]::Show(
             $script:SetupForm,
-            "Mission Control is ready. $($result.MountCount) drive mapping(s) configured. No mounts were started.`n`n$shortcutMessage`n`nOpen Mission Control now?",
+            "Mission Control is ready. $($result.MountCount) drive mapping(s) configured; $($result.AutoMountCount) opted in to sign-in AutoMount. No mounts were started now.`n`n$shortcutMessage`nStartup Apps registration: $(if ($result.StartupRegistered) { 'Enabled' } else { 'Disabled' })`n`nOpen Mission Control now?",
             "Setup complete",
             [System.Windows.Forms.MessageBoxButtons]::YesNo,
             [System.Windows.Forms.MessageBoxIcon]::Information
@@ -991,6 +1107,7 @@ if ($UiSmokeTest) {
         WindowTitle = $script:SetupForm.Text
         ControlNames = @($script:SetupForm.Controls | ForEach-Object { $_.Name })
         ShortcutCheckedByDefault = $script:ShortcutCheck.Checked
+        StartupCheckedByDefault = $script:StartupCheck.Checked
         DesktopRuntimeReady = $script:DesktopRuntimeStatus.Ready
         DesktopRuntimeMissing = @($script:DesktopRuntimeStatus.Missing)
         DefaultPreselectedPath = $defaultRoot
@@ -1001,6 +1118,7 @@ if ($UiSmokeTest) {
             [pscustomobject]@{
                 Remote = [string]$_.Cells["remote"].Value
                 Selected = [string]$_.Cells["drive"].Value
+                AutoMount = [bool]$_.Cells["autoMount"].Value
                 Choices = @($_.Cells["drive"].Items | ForEach-Object { [string]$_ })
             }
         })

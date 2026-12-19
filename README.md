@@ -55,14 +55,16 @@ Managing several Rclone cloud remotes can mean switching between commands, logs 
 2. Download the **Windows Setup EXE** from [Releases](https://github.com/User-4945/rclone-mission-control/releases). The published installer is **unsigned**; an optional ZIP is also available.
 3. Close any running Mission Control window and run setup.
 4. Select the existing folder containing `rclone.exe`. Beginning with `v0.1.8-alpha-3`, Mission Control installs independently under `%LOCALAPPDATA%\Programs\Rclone Mission Control` and references Rclone in its existing location.
-5. Inspect the discovered remotes. Choose a free drive letter or **Monitoring only**; saving preferences does not start mounts.
+5. Inspect the discovered remotes. Choose a free drive letter or **Monitoring only**, opt individual remotes into **Mount at sign-in**, and review the separate **Start Mission Control when I sign in** choice. Saving preferences does not start mounts.
 6. Launch **Rclone Mission Control** from the Start menu and run a health check.
 
 For ZIP installation, extract the archive and run `MissionControlSetup.bat`.
 
 ### Change mount preferences
 
-The setup window contains the drive-letter selector. Rerun setup or `Setup-MissionControl.ps1` to change mappings. Occupied or duplicate drive letters are rejected. New remotes start unmapped and AutoMount remains disabled unless you explicitly configure it.
+The setup window contains per-remote drive-letter and **Mount at sign-in** controls. You can also open a remote from the dashboard and use **Drive mapping and sign-in AutoMount** without rerunning setup. Occupied or duplicate drive letters are rejected. New remotes start unmapped and AutoMount remains disabled unless you explicitly configure it.
+
+The normal GUI setup registers Mission Control in the current user's Windows Startup Apps list by default. This is separate from the Start menu shortcut. Dashboard preference saves safely update Mission Control's owned Startup Apps shortcut; an unrelated shortcut with the same name is never overwritten. Uninstall removes only shortcuts that can be verified as belonging to that Mission Control installation.
 
 The `mounts.json` format is:
 
@@ -79,7 +81,7 @@ Use `{ "mounts": [] }` to monitor without mounts. See [mounts.example.json](./mo
 ## Using the dashboard
 
 - **Overview:** Run health checks and review status.
-- **Remotes:** Search configured remotes and inspect details.
+- **Remotes:** Search configured remotes, inspect details, and safely set a drive letter and per-remote sign-in AutoMount preference.
 - **Logs:** Investigate warning categories and activity.
 - **Recovery:** Confirm the target before attempting mount or OAuth recovery.
 - **Settings:** Select appearance and review preferences.
@@ -122,6 +124,8 @@ Development regression scripts use synthetic remotes and disposable configuratio
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\tests\Test-MissionControl.ps1"
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\tests\Test-AutoMountPreferences.ps1"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\tests\Test-StartupRegistration.ps1"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\tests\Test-UninstallCleanup.ps1" -RcloneExecutable "C:\path\to\rclone.exe"
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\tests\Test-WindowsInstall.ps1" -RcloneExecutable "C:\path\to\rclone.exe"
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\tests\Test-WindowsSetup.ps1" -RcloneExecutable "C:\path\to\rclone.exe"
 ```

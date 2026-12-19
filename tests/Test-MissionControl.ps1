@@ -41,8 +41,12 @@ function New-FixtureProject {
     New-Item -Path $Path -ItemType Directory -Force | Out-Null
     foreach ($file in @(
         "rclone-common.ps1",
+        "mount-preferences.ps1",
         "check-rclone.ps1",
         "start-api.ps1",
+        "Set-MissionControlStartup.ps1",
+        "Invoke-MissionControlSignIn.ps1",
+        "mission-control.ico",
         "mount-clouds.ps1",
         "oauth-repair.ps1",
         "oauth-reconnect.ps1",
@@ -374,7 +378,10 @@ try {
     $apiScriptPath = Join-Path $apiFixture "start-api.ps1"
     $apiOutputPath = Join-Path $TemporaryRoot "api-server.stdout.log"
     $apiErrorPath = Join-Path $TemporaryRoot "api-server.stderr.log"
-    $apiArguments = '-NoLogo -NoProfile -ExecutionPolicy Bypass -File "{0}" -Port {1}' -f $apiScriptPath, $port
+    $apiStartupDirectory = Join-Path $apiFixture "Startup"
+    New-Item -Path $apiStartupDirectory -ItemType Directory -Force | Out-Null
+    $apiArguments = '-NoLogo -NoProfile -ExecutionPolicy Bypass -File "{0}" -Port {1} -StartupDirectory "{2}"' -f `
+        $apiScriptPath, $port, $apiStartupDirectory
     $apiProcess = Start-Process -FilePath (Get-Command powershell.exe -ErrorAction Stop).Source `
         -ArgumentList $apiArguments `
         -WorkingDirectory $apiFixture `
@@ -432,6 +439,35 @@ try {
         Assert-True ($favicon.StatusCode -eq 200) "Local API should serve the SVG favicon."
         Assert-True ($favicon.Headers["Content-Type"] -like "image/svg+xml*") "Favicon content type must be SVG."
         Write-Output "PASS: clean local API start and favicon content type"
+
+        $mountPreferences = Invoke-RestMethod -Uri "$baseUri/mount-preferences" -TimeoutSec 10
+        $archivePreference = @($mountPreferences.preferences | Where-Object remote -ceq "Archive")
+        Assert-True ($archivePreference.Count -eq 1 -and $archivePreference[0].availableDrives.Count -gt 0) `
+            "The API did not return a safe drive-letter inventory for Archive."
+        $fixtureDrive = [string]$archivePreference[0].availableDrives[0]
+        $savedPreference = Invoke-RestMethod -Uri "$baseUri/mount-preferences" -Method POST `
+            -ContentType "application/json" -Body (@{
+                remoteName = "Archive"
+                drive = $fixtureDrive
+                autoMount = $true
+            } | ConvertTo-Json -Compress) -TimeoutSec 10
+        Assert-True ($savedPreference.ok -and $savedPreference.startup.enabled -and
+            $savedPreference.startup.mountsDrives) "Saving AutoMount did not update the owned Startup Apps entry."
+        $savedMounts = Get-Content -LiteralPath (Join-Path $apiFixture "mounts.json") -Raw -Encoding UTF8 |
+            ConvertFrom-Json
+        Assert-True ($savedMounts.mounts.Count -eq 1 -and $savedMounts.mounts[0].remote -ceq "Archive" -and
+            $savedMounts.mounts[0].drive -ceq $fixtureDrive -and $savedMounts.mounts[0].autoMount) `
+            "The API did not persist the exact remote, drive letter and AutoMount choice."
+        $removedPreference = Invoke-RestMethod -Uri "$baseUri/mount-preferences" -Method POST `
+            -ContentType "application/json" -Body (@{
+                remoteName = "Archive"
+                drive = $null
+                autoMount = $false
+            } | ConvertTo-Json -Compress) -TimeoutSec 10
+        Assert-True ($removedPreference.ok -and $removedPreference.startup.enabled -and
+            -not $removedPreference.startup.mountsDrives) `
+            "Monitoring-only mode did not keep desktop startup while disabling sign-in AutoMount."
+        Write-Output "PASS: API drive preference editing and owned Startup Apps synchronization"
 
         $scheduledSnapshot = $firstSnapshot
         for ($attempt = 0; $attempt -lt 120 -and -not $scheduledSnapshot.checkedAt; $attempt++) {

@@ -47,6 +47,7 @@ $appFiles = @(
     "mission-control.ico",
     "mount-clouds.bat",
     "mount-clouds.ps1",
+    "mount-preferences.ps1",
     "Start-AutoMount.ps1",
     "Uninstall-MissionControl.ps1",
     "Set-MissionControlStartup.ps1",
