@@ -158,7 +158,16 @@ try {
     }
 
     Set-RecoveryState -State "verifying" -Message "Mounts restarted; running a fresh health check."
-    Start-Sleep -Seconds 10
+    $pendingMountDrives = @($mountDrives)
+    for ($attempt = 0; $attempt -lt 120 -and $pendingMountDrives.Count -gt 0; $attempt++) {
+        Start-Sleep -Milliseconds 500
+        $pendingMountDrives = @($mountDrives | Where-Object {
+            -not (Test-Path -LiteralPath ("{0}\" -f $_))
+        })
+    }
+    if ($pendingMountDrives.Count -gt 0) {
+        throw "Managed mount drive(s) did not become available after startup: $($pendingMountDrives -join ', ')."
+    }
     & (Join-Path $ProjectRoot "check-rclone.ps1") `
         -NoUi -ProjectRoot $ProjectRoot -RecoveryId $ActiveRecoveryId
 

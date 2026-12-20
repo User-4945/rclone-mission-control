@@ -107,6 +107,8 @@ For unattended or scripted installation, the command-line installer remains avai
 
 The installer is safe to rerun for an upgrade. It displays any existing recognized app files that it will replace, updates only those allowlisted files, and preserves runtime preferences and data.
 
+To uninstall Mission Control without changing Rclone, close the desktop app and local service, then run `Uninstall-MissionControl.bat` from the installed folder. The uninstaller removes only its explicit Mission Control application-file allowlist and its matching Start menu shortcut. It preserves the containing folder, `rclone.exe`, `rclone.conf`, settings, mappings, snapshots, logs, credentials, recovery state, and unrelated files.
+
 ## First launch and remote setup
 
 1. To change remote mappings later, run `Setup-MissionControl.ps1` from the installed Rclone folder:
@@ -166,6 +168,8 @@ The existing mount mapping format is:
 
 Use an empty `"mounts": []` array for monitoring without Windows drive mounts. See [settings.example.json](./settings.example.json) and [mounts.example.json](./mounts.example.json); local copies are deliberately ignored by Git.
 
+New installs use standard WinFsp disk mounts. Advanced users can add Rclone mount flags in `settings.json`; upgrades preserve the existing option list exactly.
+
 ## Upgrade
 
 Run the same installer command with the current source path and the same Rclone installation folder. Review the conflict preview, then confirm. The installer replaces only recognized application files. It preserves `rclone.exe`, Rclone configuration, `settings.json`, `mounts.json`, logs, snapshots, notification state, and recovery state.
@@ -196,6 +200,22 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass `
 ```
 
 The install test uses a temporary Rclone config and local alias remotes. It does not use cloud credentials or mount drives. It also checks desktop API startup failure and API reuse.
+
+With WinFsp installed, the AutoMount test uses a temporary local alias remote and a currently free drive letter between Q: and Z:. It stops only the uniquely identified fixture mount process:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass `
+  -File ".\tests\Test-WindowsAutoMount.ps1" `
+  -RcloneExecutable "C:\path\to\existing\rclone.exe"
+```
+
+The uninstall safety test also uses a disposable folder:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass `
+  -File ".\tests\Test-WindowsUninstall.ps1" `
+  -RcloneExecutable "C:\path\to\existing\rclone.exe"
+```
 
 ## Screenshots
 

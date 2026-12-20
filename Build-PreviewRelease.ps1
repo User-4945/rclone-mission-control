@@ -73,6 +73,8 @@ $allowList = @(
     "Start-MissionControl.ps1",
     "start-api-hidden.vbs",
     "start-api.ps1",
+    "Uninstall-MissionControl.bat",
+    "Uninstall-MissionControl.ps1",
     "docs\release-notes-v0.1.0-preview.md",
     "docs\release-notes-v0.1.2-beta.md",
     "docs\release-notes-v0.1.2.md",
@@ -86,6 +88,8 @@ $allowList = @(
     "tests\Test-MissionControl.ps1",
     "tests\Test-WindowsSetup.ps1",
     "tests\Test-WindowsInstall.ps1",
+    "tests\Test-WindowsAutoMount.ps1",
+    "tests\Test-WindowsUninstall.ps1",
     "tests\fixtures\mock-rclone.cmd"
 )
 

@@ -48,6 +48,8 @@ $appFiles = @(
     "Start-MissionControl.ps1",
     "start-api-hidden.vbs",
     "start-api.ps1",
+    "Uninstall-MissionControl.bat",
+    "Uninstall-MissionControl.ps1",
     "docs\release-notes-v0.1.0-preview.md",
     "docs\release-notes-v0.1.2-beta.md",
     "docs\release-notes-v0.1.2.md",
@@ -129,3 +131,4 @@ Write-Host ""
 Write-Host "Mission Control was installed alongside rclone.exe."
 Write-Host "Run MissionControlSetup.bat to review remotes and optional drive mappings."
 Write-Host "Launch Mission Control from the Start menu, or run Start-MissionControl.bat."
+Write-Host "To remove only Mission Control application files later, run Uninstall-MissionControl.bat."

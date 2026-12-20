@@ -16,6 +16,8 @@ Rclone Mission Control v0.1.2 promotes the tested v0.1.2-beta desktop line to a 
 
 - Setup requires an existing `rclone.exe` and never packages or replaces it.
 - Existing Rclone configuration, credentials, remotes, `settings.json`, `mounts.json`, logs, snapshots, and recovery state are excluded from release packages and preserved on upgrade.
+- A conservative allowlist-only uninstaller removes Mission Control application files while preserving Rclone, configuration, mappings, logs, snapshots, recovery state, and unrelated files.
+- New installs use standard WinFsp disk mounts by default after disposable validation showed more reliable startup than network mode. Existing `settings.json` mount options are preserved unchanged during upgrades.
 - Health checks remain monitoring-only. Mount restart and OAuth reconnect require an explicit operator action.
 - Drive mounting requires WinFsp; monitoring does not.
 - The Windows installer is unsigned.
