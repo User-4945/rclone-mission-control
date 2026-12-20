@@ -4,11 +4,11 @@
 
 Rclone Mission Control is a local Windows desktop operations centre for checking configured Rclone remotes, reviewing quota and logs, and optionally restarting explicitly managed drive mounts. Its resizable WPF window embeds the existing dashboard with WebView2; the same dashboard remains available at localhost for troubleshooting. Remote names are discovered from the colocated `rclone.exe`.
 
-> **Preview release:** `v0.1.0-preview`. This is an early Windows release. Monitoring works without drive mappings or WinFsp. Health checks do not restart mounts or reconnect accounts. Recovery requires an operator action.
+> **Latest stable release:** `v0.1.2`. Monitoring works without drive mappings or WinFsp. Health checks do not restart mounts or reconnect accounts. Recovery requires an operator action.
 
-## Windows desktop preview
+## Windows desktop release
 
-[Download the v0.1.2-beta EXE installer](https://github.com/User-4945/rclone-mission-control/releases/download/v0.1.2-beta/Rclone-Mission-Control-v0.1.2-beta-Setup.exe) · [Optional portable ZIP](https://github.com/User-4945/rclone-mission-control/releases/download/v0.1.2-beta/Rclone-Mission-Control-v0.1.2-beta.zip)
+[Download the v0.1.2 EXE installer](https://github.com/User-4945/rclone-mission-control/releases/download/v0.1.2/Rclone-Mission-Control-v0.1.2-Setup.exe) · [Optional ZIP](https://github.com/User-4945/rclone-mission-control/releases/download/v0.1.2/Rclone-Mission-Control-v0.1.2.zip)
 
 Run the EXE, select the folder containing your existing rclone.exe, then open Rclone Mission Control from the Start menu. The app opens in its own window. For the ZIP, extract it and run MissionControlSetup.bat from the extracted folder.
 
@@ -227,23 +227,23 @@ The following captures use synthetic remotes and redacted fixture logs:
 
 Open the local `/diagnostics` endpoint to download a redacted diagnostic snapshot. Redaction covers common tokens, passwords, email addresses, and user-profile paths, but review the downloaded file before sharing it. Never attach `rclone.conf`, credentials, raw private logs, or unredacted status files.
 
-When reporting a preview issue, include:
+When reporting an issue, include:
 
 - Windows edition/build and `rclone version`
 - The step that failed and the exact non-secret error text
 - Whether the issue occurs with monitoring only or with WinFsp/drive mappings
 - A reviewed, redacted diagnostics file if it is useful
 
-## Preview notes
+## Release notes
 
-- This preview supports Windows PowerShell 5.1 and the Windows Rclone CLI. Other shells and operating systems are not currently supported.
+- This release supports Windows PowerShell 5.1 and the Windows Rclone CLI. Other shells and operating systems are not currently supported.
 - The desktop window requires the .NET 10 Desktop Runtime (x64) and WebView2 Evergreen Runtime; the dashboard remains available as a localhost page for troubleshooting.
 - Drive mounting depends on WinFsp and the provider/backend capabilities of Rclone. Quota APIs vary between providers.
 - The API is local-only, without TLS or user authentication. Do not expose its port to a network.
 - Health checks can indicate Rclone command availability but do not guarantee end-to-end availability of every provider operation.
 - Historical uptime and storage trend charts are not included yet.
 
-See the [v0.1.0-preview release notes](./docs/release-notes-v0.1.0-preview.md) and [roadmap](./docs/roadmap.md).
+See the [v0.1.2 release notes](./docs/release-notes-v0.1.2.md), [v0.1.2-beta notes](./docs/release-notes-v0.1.2-beta.md), and [roadmap](./docs/roadmap.md).
 
 ## License
 
