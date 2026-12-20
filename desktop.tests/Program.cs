@@ -9,7 +9,7 @@ static void Require(bool condition, string message)
 
 var bytes = "verified installer fixture"u8.ToArray();
 var digest = "sha256:" + Convert.ToHexString(SHA256.HashData(bytes));
-var tag = "v0.1.9-alpha";
+var tag = "v0.1.9-alpha.1";
 var name = $"Rclone-Mission-Control-{tag}-Setup.exe";
 var url = $"{UpdateChecker.Repository}/releases/download/{tag}/{name}";
 var release = new UpdateChecker.Release(tag, false, true,

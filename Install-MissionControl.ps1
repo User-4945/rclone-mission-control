@@ -74,6 +74,7 @@ $appFiles = @(
     "docs\release-notes-v0.1.5-alpha.md",
     "docs\release-notes-v0.1.8-alpha-3.md",
     "docs\release-notes-v0.1.9-alpha.md",
+    "docs\release-notes-v0.1.9-alpha.1.md",
     "docs\screenshots\desktop-light.png",
     "docs\screenshots\desktop-dark.png",
     "docs\roadmap.md",
@@ -206,7 +207,7 @@ if ($ApplicationDirectory) {
     })
     . (Join-Path $sourceRoot "rclone-common.ps1")
     Write-AtomicJsonFile -Path (Join-Path $targetRoot "mission-control-install.json") -Value @{
-        product="Rclone Mission Control"; version="0.1.9-alpha"; files=$installedFiles
+        product="Rclone Mission Control"; version="0.1.9-alpha.1"; files=$installedFiles
     }
 }
 $standardRoot = Join-Path ([Environment]::GetFolderPath("LocalApplicationData")) "Programs\Rclone Mission Control"
@@ -214,7 +215,7 @@ if ($ApplicationDirectory -and $targetRoot -eq $standardRoot) {
     $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey("Software\Microsoft\Windows\CurrentVersion\Uninstall\RcloneMissionControl")
     try {
         $key.SetValue("DisplayName","Rclone Mission Control")
-        $key.SetValue("DisplayVersion","0.1.9-alpha")
+        $key.SetValue("DisplayVersion","0.1.9-alpha.1")
         $key.SetValue("InstallLocation",$targetRoot)
         $key.SetValue("DisplayIcon",(Join-Path $targetRoot "mission-control.ico"))
         $uninstaller = Join-Path $targetRoot "Uninstall-MissionControl.ps1"

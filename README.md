@@ -8,7 +8,7 @@
 
 > **Current stable release:** `v0.1.2`. Development builds are published as GitHub pre-releases. Monitoring works without drive mappings or WinFsp. Health checks do not restart mounts or reconnect accounts. Recovery and automatic mounting require explicit operator preferences.
 
-> **Release status:** `v0.1.2` is the latest stable release. `v0.1.9-alpha` is the current development pre-release; `v0.1.8-alpha-3` remains available as the validated Operation AutoMount preview.
+> **Release status:** `v0.1.2` is the latest stable release. `v0.1.9-alpha.1` is the current development pre-release; it corrects the incomplete setup payload in `v0.1.9-alpha`.
 >
 > **Independent project:** Not affiliated with, endorsed by or maintained by the official Rclone project. Rclone must be installed separately.
 
@@ -38,7 +38,7 @@ Managing several Rclone cloud remotes can mean switching between commands, logs 
 
 ### Operation AutoMount pre-release
 
-`v0.1.9-alpha` builds on the independent installer and AutoMount work with all-remotes drive editing, a Fluent desktop shell, and a verified in-app installer flow. New remotes are discovered dynamically and remain monitoring-only until the operator assigns a drive.
+`v0.1.9-alpha.1` builds on the independent installer and AutoMount work with all-remotes drive editing, a Fluent desktop shell, and a verified in-app installer flow. New remotes are discovered dynamically and remain monitoring-only until the operator assigns a drive.
 
 ## Download and install
 
@@ -132,7 +132,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\tests\Test-WindowsSet
 
 A passing isolated regression check does not prove an unreleased installer or live cloud-mount behaviour is safe. Test installers on disposable Windows environments, and never run destructive tests against real cloud accounts.
 
-[Roadmap](./docs/roadmap.md) · [v0.1.9-alpha development notes](./docs/release-notes-v0.1.9-alpha.md) · [v0.1.8-alpha-3 notes](./docs/release-notes-v0.1.8-alpha-3.md)
+[Roadmap](./docs/roadmap.md) · [v0.1.9-alpha.1 notes](./docs/release-notes-v0.1.9-alpha.1.md) · [v0.1.9-alpha notes](./docs/release-notes-v0.1.9-alpha.md) · [v0.1.8-alpha-3 notes](./docs/release-notes-v0.1.8-alpha-3.md)
 
 ## Licence
 

@@ -48,8 +48,8 @@ try {
     $installManifest = Get-Content -LiteralPath (Join-Path $appRoot "mission-control-install.json") `
         -Raw -Encoding UTF8 | ConvertFrom-Json -ErrorAction Stop
     if ($installManifest.product -cne "Rclone Mission Control" -or
-        $installManifest.version -cne "0.1.9-alpha") {
-        throw "The independent install manifest does not identify v0.1.9-alpha."
+        $installManifest.version -cne "0.1.9-alpha.1") {
+        throw "The independent install manifest does not identify v0.1.9-alpha.1."
     }
 
     & (Join-Path $appRoot "Uninstall-MissionControl.ps1") `

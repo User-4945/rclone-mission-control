@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string]$OutputPath = (Join-Path $PSScriptRoot "dist\Rclone-Mission-Control-v0.1.9-alpha.zip"),
+    [string]$OutputPath = (Join-Path $PSScriptRoot "dist\Rclone-Mission-Control-v0.1.9-alpha.1.zip"),
 
     [string]$DotNetPath = "dotnet.exe"
 )
@@ -64,6 +64,7 @@ $allowList = @(
     "MissionControlSetup.ps1",
     "mount-clouds.bat",
     "mount-clouds.ps1",
+    "mount-preferences.ps1",
     "Start-AutoMount.ps1",
     "Uninstall-MissionControl.ps1",
     "Set-MissionControlStartup.ps1",
@@ -87,6 +88,7 @@ $allowList = @(
     "docs\release-notes-v0.1.5-alpha.md",
     "docs\release-notes-v0.1.8-alpha-3.md",
     "docs\release-notes-v0.1.9-alpha.md",
+    "docs\release-notes-v0.1.9-alpha.1.md",
     "docs\screenshots\desktop-light.png",
     "docs\screenshots\desktop-dark.png",
     "docs\roadmap.md",
@@ -100,6 +102,41 @@ $allowList = @(
     "tests\Test-WindowsInstall.ps1",
     "tests\fixtures\mock-rclone.cmd"
 )
+
+# Keep the release package contract aligned with the files the installer
+# actually requires. This deliberately inspects the installer's constant
+# $appFiles declaration so adding a runtime dependency cannot silently produce
+# another archive that passes its own incomplete allowlist audit.
+$installerScriptPath = Join-Path $ProjectRoot "Install-MissionControl.ps1"
+$installerTokens = $null
+$installerParseErrors = $null
+$installerAst = [System.Management.Automation.Language.Parser]::ParseFile(
+    $installerScriptPath,
+    [ref]$installerTokens,
+    [ref]$installerParseErrors
+)
+if ($installerParseErrors.Count -gt 0) {
+    throw "Install-MissionControl.ps1 could not be parsed while validating the release contract."
+}
+$appFilesAssignment = $installerAst.Find({
+    param($node)
+    $node -is [System.Management.Automation.Language.AssignmentStatementAst] -and
+        $node.Left -is [System.Management.Automation.Language.VariableExpressionAst] -and
+        $node.Left.VariablePath.UserPath -ceq "appFiles"
+}, $true)
+if (-not $appFilesAssignment) {
+    throw "Install-MissionControl.ps1 does not declare the expected `$appFiles release contract."
+}
+try {
+    $installerRequiredFiles = @($appFilesAssignment.Right.Expression.SafeGetValue())
+}
+catch {
+    throw "Install-MissionControl.ps1 `$appFiles must remain a constant list for release validation."
+}
+$requiredFilesMissingFromAllowList = @($installerRequiredFiles | Where-Object { $_ -notin $allowList })
+if ($requiredFilesMissingFromAllowList.Count -gt 0) {
+    throw "Release allowlist omits installer-required files: $($requiredFilesMissingFromAllowList -join ', ')"
+}
 
 $missing = @($allowList | Where-Object {
     -not (Test-Path -LiteralPath (Join-Path $ProjectRoot $_) -PathType Leaf)
