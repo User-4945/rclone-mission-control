@@ -1,838 +1,402 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en-GB">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-<title>Rclone Mission Control | Windows Cloud Dashboard</title>
-
-<meta name="description"
-content="Rclone Mission Control is an open-source Windows desktop dashboard for monitoring Rclone remotes, diagnosing problems and managing cloud storage.">
-
-<meta name="theme-color" content="#101827">
-
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#091120">
+<meta name="description" content="Rclone Mission Control is an open-source Windows desktop dashboard for monitoring, diagnosing and recovering Rclone remotes.">
+<meta property="og:title" content="Rclone Mission Control">
+<meta property="og:description" content="Monitor every Rclone remote. Diagnose failures. Recover with confidence.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://user-4945.github.io/rclone-mission-control/">
+<meta property="og:image" content="https://user-4945.github.io/rclone-mission-control/screenshots/desktop-dark.png">
+<meta name="twitter:card" content="summary_large_image">
+<title>Rclone Mission Control · Windows Cloud Operations</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 
 <style>
 :root {
-    --bg: #f5f7fb;
-    --surface: rgba(255,255,255,.88);
-    --surface-solid: #ffffff;
-    --text: #162138;
-    --muted: #5d6b81;
-    --primary: #0866d8;
-    --primary-hover: #0054ba;
-    --border: rgba(75,96,132,.18);
-    --shadow: 0 18px 55px rgba(27,49,85,.1);
-    --success: #087a4e;
+    --bg: #f4f7fb;
+    --bg-deep: #eaf0f8;
+    --surface: rgba(255, 255, 255, .84);
+    --surface-solid: #fff;
+    --surface-subtle: #eef3f9;
+    --text: #101b30;
+    --muted: #5b6a82;
+    --border: rgba(62, 86, 124, .17);
+    --border-strong: rgba(47, 79, 128, .28);
+    --primary: #086bdc;
+    --primary-hover: #0058bd;
+    --primary-soft: rgba(8, 107, 220, .11);
+    --cyan: #0b9fc7;
+    --violet: #6757e8;
+    --success: #087f54;
+    --success-soft: rgba(8, 127, 84, .11);
     --warning: #a35a00;
+    --warning-soft: rgba(215, 128, 12, .11);
+    --shadow: 0 24px 70px rgba(27, 49, 85, .12);
+    --shadow-soft: 0 12px 35px rgba(27, 49, 85, .08);
 }
 
 [data-theme="dark"] {
-    --bg: #0b1220;
-    --surface: rgba(24,34,52,.82);
-    --surface-solid: #182234;
-    --text: #edf4ff;
-    --muted: #a6b5cc;
-    --primary: #62a6ff;
-    --primary-hover: #9bc7ff;
-    --border: rgba(180,200,240,.13);
-    --shadow: 0 15px 45px rgba(0,0,0,.22);
-    --success: #54d89a;
+    --bg: #07101e;
+    --bg-deep: #0a1425;
+    --surface: rgba(18, 29, 48, .82);
+    --surface-solid: #111d31;
+    --surface-subtle: #16243a;
+    --text: #f1f6ff;
+    --muted: #a8b6ca;
+    --border: rgba(170, 196, 235, .14);
+    --border-strong: rgba(170, 201, 244, .26);
+    --primary: #63a9ff;
+    --primary-hover: #9bc8ff;
+    --primary-soft: rgba(76, 157, 255, .14);
+    --cyan: #57d7f3;
+    --violet: #a89cff;
+    --success: #58dfa0;
+    --success-soft: rgba(88, 223, 160, .11);
     --warning: #ffc46b;
+    --warning-soft: rgba(255, 196, 107, .1);
+    --shadow: 0 28px 75px rgba(0, 0, 0, .34);
+    --shadow-soft: 0 12px 35px rgba(0, 0, 0, .22);
 }
 
-* {
-    box-sizing: border-box;
-}
-
-html {
-    scroll-behavior: smooth;
-}
-
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 88px; }
 body {
     margin: 0;
+    min-width: 320px;
     min-height: 100vh;
-    font-family: "Segoe UI", Arial, sans-serif;
+    overflow-x: hidden;
+    font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+    color: var(--text);
     background:
-        radial-gradient(
-            ellipse at 85% 5%,
-            rgba(0,120,255,.12),
-            transparent 38%
-        ),
-        radial-gradient(
-            ellipse at 5% 35%,
-            rgba(65,177,255,.08),
-            transparent 40%
-        ),
-        var(--bg);
-    color: var(--text);
-    transition: background .25s, color .25s;
+        radial-gradient(circle at 82% 7%, rgba(21, 131, 255, .15), transparent 31rem),
+        radial-gradient(circle at 5% 30%, rgba(42, 202, 205, .09), transparent 28rem),
+        linear-gradient(180deg, var(--bg), var(--bg-deep));
+    transition: color .2s ease, background .2s ease;
 }
 
-a {
-    color: inherit;
+body::before {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    content: "";
+    opacity: .27;
+    background-image:
+        linear-gradient(var(--border) 1px, transparent 1px),
+        linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 64px 64px;
+    mask-image: linear-gradient(to bottom, #000, transparent 70%);
 }
 
-button {
-    font: inherit;
-    cursor: pointer;
-}
+a { color: inherit; }
+button { font: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+button:focus-visible, a:focus-visible { outline: 3px solid var(--primary); outline-offset: 4px; }
+.container { width: min(1160px, calc(100% - 40px)); margin-inline: auto; }
 
-button:focus-visible,
-a:focus-visible {
-    outline: 3px solid var(--primary);
-    outline-offset: 4px;
-}
+.announcement { border-bottom: 1px solid var(--border); color: var(--muted); background: var(--surface-solid); font-size: 13px; }
+.announcement .container { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; text-align: center; }
+.announcement a { color: var(--primary); font-weight: 700; text-decoration: none; }
 
-.container {
-    width: min(1140px, 92%);
-    margin: auto;
-}
+nav { position: sticky; top: 0; z-index: 100; border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--surface-solid) 80%, transparent); backdrop-filter: blur(20px) saturate(150%); }
+.nav-inner { display: flex; align-items: center; justify-content: space-between; min-height: 70px; gap: 24px; }
+.brand { display: inline-flex; align-items: center; gap: 11px; flex: none; font-weight: 750; letter-spacing: -.02em; text-decoration: none; }
+.brand img { width: 38px; height: 38px; filter: drop-shadow(0 8px 14px rgba(16, 87, 156, .18)); }
+.brand-copy { display: grid; line-height: 1.05; }
+.brand-copy small { margin-top: 5px; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.nav-links { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.nav-links a { padding: 9px 11px; border-radius: 9px; color: var(--muted); font-size: 14px; font-weight: 600; text-decoration: none; }
+.nav-links a:hover { color: var(--text); background: var(--primary-soft); }
+.theme-button { display: inline-flex; align-items: center; justify-content: center; min-width: 104px; padding: 9px 12px; border: 1px solid var(--border); border-radius: 10px; color: var(--text); background: var(--surface-solid); cursor: pointer; font-size: 13px; font-weight: 700; }
+.theme-button:hover { border-color: var(--border-strong); background: var(--surface-subtle); }
 
-nav {
-    position: sticky;
-    top: 0;
-    z-index: 100;
-    background: var(--surface);
-    border-bottom: 1px solid var(--border);
-    backdrop-filter: blur(20px);
-}
+.hero { padding: 86px 0 54px; }
+.hero-layout { display: grid; grid-template-columns: minmax(0, 1.03fr) minmax(400px, .97fr); align-items: center; gap: clamp(44px, 6vw, 86px); }
+.hero-copy { max-width: 680px; }
+.eyebrow { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 22px; padding: 8px 13px; border: 1px solid rgba(8, 107, 220, .16); border-radius: 999px; color: var(--primary); background: var(--primary-soft); font-size: 13px; font-weight: 750; }
+h1 { margin: 0; font-size: clamp(43px, 5.6vw, 70px); line-height: 1.04; letter-spacing: -.055em; }
+.gradient { color: transparent; background: linear-gradient(110deg, #1685ff, #20b8d5 48%, #7969f3); background-clip: text; -webkit-background-clip: text; }
+.subtitle { max-width: 660px; margin: 25px 0 0; color: var(--muted); font-size: clamp(17px, 2vw, 20px); line-height: 1.72; }
+.buttons { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 30px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 48px; padding: 0 20px; border: 1px solid transparent; border-radius: 12px; font-weight: 750; text-decoration: none; transition: transform .18s ease, background .18s ease, border-color .18s ease, box-shadow .18s ease; }
+.btn:hover { transform: translateY(-2px); }
+.btn-primary { color: #fff; background: linear-gradient(135deg, #0878ee, #6658e8); box-shadow: 0 12px 28px rgba(38, 103, 220, .25); }
+.btn-primary:hover { box-shadow: 0 16px 34px rgba(38, 103, 220, .34); }
+.btn-secondary { border-color: var(--border); background: var(--surface-solid); }
+.btn-secondary:hover { border-color: var(--border-strong); background: var(--surface-subtle); }
+.btn-small { min-height: 42px; padding-inline: 16px; font-size: 14px; }
+.platform-row { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 20px; }
+.platform-chip { display: inline-flex; align-items: center; gap: 7px; padding: 7px 10px; border: 1px solid var(--border); border-radius: 999px; color: var(--muted); background: var(--surface); font-size: 12px; font-weight: 650; }
 
-.nav-inner {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    min-height: 68px;
-    gap: 20px;
-}
-
-.brand {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    text-decoration: none;
-    font-weight: 700;
-    font-size: 18px;
-}
-
-.brand img {
-    width: 36px;
-    height: 36px;
-}
-
-.nav-links {
-    display: flex;
-    align-items: center;
-    gap: 22px;
-    flex-wrap: wrap;
-}
-
-.nav-links a {
-    text-decoration: none;
-    font-size: 14px;
-    color: var(--muted);
-}
-
-.nav-links a:hover {
-    color: var(--primary);
-}
-
-.theme-button {
-    border: 1px solid var(--border);
-    background: var(--surface-solid);
-    color: var(--text);
-    min-width: 74px;
-    border-radius: 10px;
-    padding: 9px 13px;
-    font-weight: 600;
-}
-
-.hero {
-    padding: 92px 0 82px;
-}
-
-.hero-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1.05fr) minmax(360px, .95fr);
-    align-items: center;
-    gap: clamp(42px, 7vw, 90px);
-}
-.hero-copy { max-width: 690px; }
-.hero-preview { overflow: hidden; border: 1px solid var(--border); border-radius: 20px; background: var(--surface-solid); box-shadow: var(--shadow); }
-.preview-titlebar { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px; border-bottom: 1px solid var(--border); color: var(--muted); font-size: 13px; }
-.preview-brand { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 700; }
+.hero-preview { position: relative; overflow: hidden; border: 1px solid var(--border-strong); border-radius: 24px; background: var(--surface-solid); box-shadow: var(--shadow); transform: perspective(1200px) rotateY(-2deg) rotateX(1deg); }
+.hero-preview::before { position: absolute; inset: -1px; z-index: -1; border-radius: inherit; content: ""; background: linear-gradient(145deg, rgba(56, 164, 255, .55), transparent 35%, rgba(112, 91, 242, .35)); }
+.preview-titlebar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 15px 18px; border-bottom: 1px solid var(--border); background: var(--surface); font-size: 12px; }
+.preview-brand { display: flex; align-items: center; gap: 9px; font-weight: 750; }
 .preview-brand img { width: 28px; height: 28px; }
-.preview-live { display: flex; align-items: center; gap: 7px; }
-.preview-live::before { width: 8px; height: 8px; border-radius: 50%; background: var(--success); content: ""; }
-.preview-body { padding: 22px; }
-.preview-kicker { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
-.preview-body h2 { margin: 7px 0 20px; font-size: 25px; }
+.preview-live { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); }
+.preview-live::before { width: 8px; height: 8px; border-radius: 50%; background: var(--success); box-shadow: 0 0 0 5px var(--success-soft); content: ""; }
+.preview-body { padding: 23px; }
+.preview-kicker { color: var(--primary); font-size: 11px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+.preview-body h2 { margin: 8px 0 20px; font-size: 25px; letter-spacing: -.025em; }
 .signal-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.signal { padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); }
-.signal strong { display: block; font-size: 21px; }
-.signal span { color: var(--muted); font-size: 12px; }
-.remote-signal { display: grid; grid-template-columns: auto 1fr auto; gap: 11px; align-items: center; margin-top: 12px; padding: 13px 14px; border: 1px solid var(--border); border-radius: 12px; }
-.remote-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--success); }
+.signal { padding: 14px; border: 1px solid var(--border); border-radius: 13px; background: var(--surface-subtle); }
+.signal strong { display: block; margin-bottom: 3px; font-size: 21px; }
+.signal span { color: var(--muted); font-size: 11px; }
+.remote-signal { display: grid; grid-template-columns: auto 1fr auto; gap: 11px; align-items: center; margin-top: 11px; padding: 13px 14px; border: 1px solid var(--border); border-radius: 13px; }
+.remote-icon { display: grid; width: 31px; height: 31px; place-items: center; border-radius: 9px; background: var(--primary-soft); font-size: 15px; }
 .remote-signal small { color: var(--muted); }
-.remote-signal b { color: var(--success); font-size: 12px; }
+.remote-signal b { color: var(--success); font-size: 11px; text-transform: uppercase; }
 
-.badge {
-    display: inline-block;
-    padding: 9px 17px;
-    border-radius: 99px;
-    background: rgba(0,120,255,.11);
-    color: var(--primary);
-    font-weight: 600;
-    font-size: 13px;
-    margin-bottom: 22px;
-}
+.proof-strip { padding: 0 0 38px; }
+.proof-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; overflow: hidden; border: 1px solid var(--border); border-radius: 16px; background: var(--border); box-shadow: var(--shadow-soft); }
+.proof { display: flex; align-items: center; gap: 12px; padding: 18px; background: var(--surface-solid); }
+.proof .emoji { font-size: 22px; }
+.proof strong { display: block; font-size: 13px; }
+.proof span { display: block; margin-top: 2px; color: var(--muted); font-size: 11px; }
 
-h1 {
-    font-size: clamp(42px, 5.5vw, 68px);
-    line-height: 1.12;
-    letter-spacing: -2px;
-    margin: 0;
-}
+section { padding: 76px 0; }
+.section-heading { max-width: 720px; margin: 0 auto 42px; text-align: center; }
+.section-kicker { color: var(--primary); font-size: 12px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+.section-heading h2 { margin: 10px 0 13px; font-size: clamp(30px, 4vw, 44px); letter-spacing: -.035em; }
+.section-heading p { margin: 0; color: var(--muted); font-size: 17px; line-height: 1.7; }
+.card { border: 1px solid var(--border); border-radius: 20px; background: var(--surface); box-shadow: var(--shadow-soft); backdrop-filter: blur(14px); }
 
-.gradient {
-    background: linear-gradient(
-        110deg,
-        #1685ff,
-        #30b7ff,
-        #786cff
-    );
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-}
+.screenshot-shell { max-width: 1050px; margin: auto; overflow: hidden; }
+.screenshot-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 16px; border-bottom: 1px solid var(--border); background: var(--surface-solid); }
+.screenshot-label { display: flex; align-items: center; gap: 9px; font-size: 13px; font-weight: 750; }
+.window-dots { display: inline-flex; gap: 5px; }
+.window-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--border-strong); }
+.screenshot-tabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: 10px; background: var(--surface-subtle); }
+.screenshot-tab { padding: 7px 11px; border: 0; border-radius: 7px; color: var(--muted); background: transparent; cursor: pointer; font-size: 12px; font-weight: 750; }
+.screenshot-tab[aria-selected="true"] { color: var(--text); background: var(--surface-solid); box-shadow: 0 3px 12px rgba(20, 42, 75, .1); }
+.screenshot-frame { padding: 14px; background: var(--surface-subtle); }
+.screenshot-frame img { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 12px; }
+.caption { margin: 14px 0 0; color: var(--muted); font-size: 13px; text-align: center; }
 
-.subtitle {
-    max-width: 740px;
-    margin: 25px 0;
-    color: var(--muted);
-    font-size: 19px;
-    line-height: 1.8;
-}
+.feature-grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 18px; }
+.feature { grid-column: span 4; padding: 26px; transition: transform .18s ease, border-color .18s ease; }
+.feature:nth-child(1), .feature:nth-child(2) { grid-column: span 6; }
+.feature:hover { transform: translateY(-4px); border-color: var(--border-strong); }
+.feature-icon { display: grid; width: 46px; height: 46px; place-items: center; margin-bottom: 18px; border: 1px solid var(--border); border-radius: 13px; background: linear-gradient(145deg, var(--primary-soft), var(--surface-solid)); font-size: 23px; }
+.feature h3 { margin: 0 0 9px; font-size: 19px; }
+.feature p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.7; }
+.feature-tag { display: inline-block; margin-top: 16px; color: var(--primary); font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
 
-.buttons {
-    display: flex;
-    justify-content: center;
-    gap: 15px;
-    flex-wrap: wrap;
-    margin-top: 35px;
-}
+.workflow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; counter-reset: workflow; }
+.workflow-step { position: relative; padding: 27px; counter-increment: workflow; }
+.workflow-step::before { display: grid; width: 33px; height: 33px; place-items: center; margin-bottom: 18px; border-radius: 10px; color: #fff; background: linear-gradient(135deg, var(--primary), var(--violet)); content: counter(workflow); font-size: 13px; font-weight: 800; }
+.workflow-step h3 { margin: 0 0 9px; }
+.workflow-step p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.7; }
 
-.hero .buttons { justify-content: flex-start; }
-.hero .status { margin-top: 18px; }
+.download-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; max-width: 980px; margin: auto; }
+.release-card { position: relative; display: flex; flex-direction: column; padding: 30px; overflow: hidden; }
+.release-card.featured { border-color: rgba(8, 107, 220, .4); }
+.release-card.featured::after { position: absolute; top: -50px; right: -50px; width: 170px; height: 170px; border-radius: 50%; background: var(--primary-soft); content: ""; }
+.release-type { display: inline-flex; align-items: center; align-self: flex-start; gap: 7px; padding: 7px 11px; border-radius: 999px; color: var(--success); background: var(--success-soft); font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.release-type.preview { color: var(--warning); background: var(--warning-soft); }
+.release-card h3 { margin: 20px 0 8px; font-size: 26px; }
+.release-card p { margin: 0; color: var(--muted); line-height: 1.7; }
+.release-points { display: grid; gap: 9px; margin: 22px 0; padding: 0; list-style: none; }
+.release-points li { display: flex; gap: 9px; color: var(--muted); font-size: 13px; }
+.release-points li::before { color: var(--success); content: "✓"; font-weight: 900; }
+.release-card .buttons { margin-top: auto; }
+.release-note { max-width: 980px; margin: 18px auto 0; padding: 18px 20px; border: 1px solid rgba(215, 128, 12, .23); border-radius: 14px; color: var(--muted); background: var(--warning-soft); font-size: 13px; line-height: 1.6; }
 
-.btn {
-    display: inline-flex;
-    justify-content: center;
-    align-items: center;
-    padding: 15px 24px;
-    border-radius: 13px;
-    text-decoration: none;
-    font-weight: 600;
-    transition: transform .2s, background .2s;
-}
+.safety-grid { display: grid; grid-template-columns: .85fr 1.15fr; gap: 22px; align-items: stretch; }
+.safety-intro { padding: 32px; color: #fff; background: linear-gradient(145deg, #0b6cd8, #3549ae 65%, #6456d8); }
+.safety-intro .section-kicker { color: #cfe7ff; }
+.safety-intro h2 { margin: 12px 0; font-size: 34px; }
+.safety-intro p { margin: 0; color: rgba(255, 255, 255, .8); line-height: 1.7; }
+.safety-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; overflow: hidden; border: 1px solid var(--border); border-radius: 20px; background: var(--border); }
+.safety-item { padding: 25px; background: var(--surface-solid); }
+.safety-item .emoji { display: block; margin-bottom: 12px; font-size: 23px; }
+.safety-item strong { display: block; margin-bottom: 6px; }
+.safety-item span { color: var(--muted); font-size: 13px; line-height: 1.55; }
 
-.btn:hover {
-    transform: translateY(-3px);
-}
+.cta { padding: 0 0 84px; }
+.cta-card { display: flex; align-items: center; justify-content: space-between; gap: 28px; padding: 38px; border: 1px solid var(--border-strong); border-radius: 23px; background: linear-gradient(135deg, var(--surface-solid), var(--primary-soft)); box-shadow: var(--shadow); }
+.cta-card h2 { margin: 0 0 8px; font-size: 30px; }
+.cta-card p { margin: 0; color: var(--muted); }
+.cta-card .buttons { flex: none; margin: 0; }
 
-.btn-primary {
-    background: #0875ed;
-    color: white;
-    box-shadow: 0 8px 25px rgba(0,110,255,.22);
-}
+footer { border-top: 1px solid var(--border); background: color-mix(in srgb, var(--surface-solid) 65%, transparent); }
+.footer-grid { display: grid; grid-template-columns: 1.4fr repeat(2, .8fr); gap: 42px; padding: 48px 0; }
+.footer-brand { display: flex; align-items: center; gap: 11px; font-weight: 800; }
+.footer-brand img { width: 36px; height: 36px; }
+.footer-copy { max-width: 460px; color: var(--muted); font-size: 13px; line-height: 1.7; }
+.footer-column strong { display: block; margin-bottom: 12px; font-size: 13px; }
+.footer-column a { display: block; width: fit-content; margin: 8px 0; color: var(--muted); font-size: 13px; text-decoration: none; }
+.footer-column a:hover { color: var(--primary); }
+.footer-bottom { padding: 18px 0 28px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12px; text-align: center; }
 
-.btn-primary:hover {
-    background: #005fc9;
-}
-
-.btn-secondary {
-    background: var(--surface-solid);
-    border: 1px solid var(--border);
-}
-
-.status {
-    margin-top: 24px;
-    color: var(--muted);
-    font-size: 13px;
-}
-
-section {
-    padding: 75px 0;
-}
-
-.section-heading {
-    text-align: center;
-    margin-bottom: 45px;
-}
-
-.section-heading h2 {
-    font-size: clamp(28px, 4vw, 42px);
-    margin: 0 0 15px;
-}
-
-.section-heading p {
-    color: var(--muted);
-    line-height: 1.7;
-}
-
-.card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 18px;
-    box-shadow: var(--shadow);
-}
-
-.screenshot {
-    padding: 16px;
-    max-width: 1000px;
-    margin: 0 auto;
-}
-
-.screenshot img {
-    width: 100%;
-    height: auto;
-    display: block;
-    border-radius: 12px;
-}
-
-.grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 20px;
-}
-
-.feature {
-    padding: 28px;
-    transition: transform .2s;
-}
-
-.feature:hover {
-    transform: translateY(-5px);
-}
-
-.feature-icon {
-    display: grid;
-    width: 42px;
-    height: 42px;
-    place-items: center;
-    margin-bottom: 17px;
-    border-radius: 11px;
-    background: rgba(8,102,216,.11);
-    color: var(--primary);
-    font-size: 12px;
-    font-weight: 800;
-    letter-spacing: .08em;
-}
-
-.feature h3 {
-    margin: 0 0 10px;
-}
-
-.feature p {
-    margin: 0;
-    color: var(--muted);
-    line-height: 1.7;
-    font-size: 14px;
-}
-
-.download-panel {
-    max-width: 820px;
-    margin: auto;
-    text-align: center;
-    padding: 45px 25px;
-}
-
-.download-panel p {
-    color: var(--muted);
-    line-height: 1.7;
-}
-
-.release-label {
-    display: inline-block;
-    background: rgba(16,185,129,.12);
-    color: var(--success);
-    padding: 8px 15px;
-    border-radius: 30px;
-    font-size: 13px;
-    font-weight: 700;
-}
-
-.roadmap {
-    max-width: 850px;
-    margin: auto;
-}
-
-.roadmap-item {
-    padding: 24px;
-    margin-bottom: 15px;
-}
-
-.roadmap-item h3 {
-    margin: 0 0 10px;
-}
-
-.roadmap-item p {
-    color: var(--muted);
-    line-height: 1.7;
-    margin: 0;
-}
-
-.notice {
-    margin: 25px auto 0;
-    max-width: 850px;
-    padding: 20px;
-    border-radius: 15px;
-    background: rgba(245,158,11,.09);
-    border: 1px solid rgba(245,158,11,.23);
-    line-height: 1.6;
-}
-
-footer {
-    border-top: 1px solid var(--border);
-    text-align: center;
-    padding: 45px 20px;
-    color: var(--muted);
-    font-size: 13px;
-    line-height: 1.8;
-}
-
-footer a {
-    color: var(--primary);
-}
-
-@media(max-width: 850px) {
-    .grid {
-        grid-template-columns: repeat(2,1fr);
-    }
-
-    .nav-inner {
-        flex-direction: column;
-        padding: 16px 0;
-    }
-
-    .nav-links {
-        justify-content: center;
-        gap: 15px;
-    }
-
-    .hero {
-        padding: 75px 0 45px;
-    }
-
+@media (max-width: 940px) {
     .hero-layout { grid-template-columns: 1fr; }
-    .hero-copy { max-width: none; }
+    .hero-copy { max-width: 760px; }
+    .hero-preview { max-width: 680px; transform: none; }
+    .proof-grid { grid-template-columns: repeat(2, 1fr); }
+    .feature, .feature:nth-child(1), .feature:nth-child(2) { grid-column: span 6; }
+    .safety-grid { grid-template-columns: 1fr; }
 }
 
-@media(max-width: 550px) {
-    .grid {
-        grid-template-columns: 1fr;
-    }
+@media (max-width: 760px) {
+    .container { width: min(calc(100% - 28px), 1160px); }
+    .announcement .container { flex-wrap: wrap; gap: 2px 7px; padding-block: 7px; line-height: 1.4; }
+    .announcement a { white-space: nowrap; }
+    .nav-inner { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 9px; padding: 12px 0; }
+    .nav-links { grid-column: 1 / -1; grid-row: 2; width: 100%; justify-content: flex-start; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+    .nav-links::-webkit-scrollbar { display: none; }
+    .nav-links a { white-space: nowrap; }
+    .theme-button { grid-column: 2; grid-row: 1; min-width: 96px; margin-left: auto; }
+    .hero { padding-top: 58px; }
+    .workflow, .download-grid { grid-template-columns: 1fr; }
+    .cta-card { align-items: flex-start; flex-direction: column; }
+    .cta-card .buttons { width: 100%; }
+    .footer-grid { grid-template-columns: 1fr 1fr; }
+    .footer-about { grid-column: 1 / -1; }
+}
 
-    h1 {
-        letter-spacing: -1px;
-    }
-
-    .subtitle {
-        font-size: 16px;
-    }
-
+@media (max-width: 560px) {
+    h1 { font-size: 43px; }
+    section { padding: 58px 0; }
+    .buttons, .buttons .btn { width: 100%; }
     .signal-grid { grid-template-columns: 1fr; }
-
-    section {
-        padding: 50px 0;
-    }
+    .proof-grid { grid-template-columns: 1fr; }
+    .feature, .feature:nth-child(1), .feature:nth-child(2) { grid-column: 1 / -1; }
+    .screenshot-toolbar { align-items: flex-start; flex-direction: column; }
+    .safety-list { grid-template-columns: 1fr; }
+    .footer-grid { grid-template-columns: 1fr; }
+    .footer-about { grid-column: auto; }
 }
 
-@media(prefers-reduced-motion: reduce) {
-    html {
-        scroll-behavior: auto;
-    }
-
-    *, *::before, *::after {
-        transition: none !important;
-        animation: none !important;
-    }
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
 }
 </style>
 </head>
 
 <body>
+<div class="announcement">
+    <div class="container"><span aria-hidden="true">🛠️</span><span><strong>Installer hotfix available:</strong> v0.1.9-alpha.1 restores the complete setup payload.</span><a href="https://github.com/User-4945/rclone-mission-control/releases/tag/v0.1.9-alpha.1">Release notes →</a></div>
+</div>
 
-<nav>
+<nav aria-label="Primary navigation">
     <div class="container nav-inner">
-
-        <a class="brand" href="#home">
-            <img src="../favicon.svg" alt="">
-            Rclone Mission Control
-        </a>
-
-        <div class="nav-links">
-            <a href="#features">Features</a>
-            <a href="#screenshots">Screenshots</a>
-            <a href="#download">Download</a>
-            <a href="#roadmap">Roadmap</a>
-            <a href="https://github.com/User-4945/rclone-mission-control">
-                GitHub ↗
-            </a>
-
-            <button class="theme-button"
-                    id="themeToggle"
-                    type="button"
-                    aria-label="Switch colour theme">
-                Light
-            </button>
-        </div>
-
+        <a class="brand" href="#home" aria-label="Rclone Mission Control home"><img src="favicon.svg" alt=""><span class="brand-copy">Rclone Mission Control<small>Cloud operations</small></span></a>
+        <div class="nav-links"><a href="#features">Features</a><a href="#screenshots">App preview</a><a href="#download">Downloads</a><a href="#safety">Safety</a><a href="https://github.com/User-4945/rclone-mission-control">GitHub ↗</a></div>
+        <button class="theme-button" id="themeToggle" type="button" aria-label="Change colour theme">🖥️ System</button>
     </div>
 </nav>
 
 <main>
-
 <section class="hero" id="home">
     <div class="container hero-layout">
         <div class="hero-copy">
-            <div class="badge">Open-source Windows operations console</div>
-            <h1>Your cloud storage.<br><span class="gradient">Under control.</span></h1>
-            <p class="subtitle">
-                Monitor every Rclone remote, investigate failures, manage drive mappings and launch verified recovery workflows from one focused desktop app.
-            </p>
-            <div class="buttons">
-                <a class="btn btn-primary" href="https://github.com/User-4945/rclone-mission-control/releases/latest">Download for Windows</a>
-                <a class="btn btn-secondary" href="https://github.com/User-4945/rclone-mission-control">View source on GitHub</a>
-            </div>
-            <p class="status">Windows 10/11 · Existing Rclone installation required · MIT licensed</p>
+            <div class="eyebrow"><span aria-hidden="true">🛰️</span> Open-source Windows operations console</div>
+            <h1>Your Rclone fleet.<br><span class="gradient">Visible. Recoverable.</span></h1>
+            <p class="subtitle">Monitor every configured remote, understand failures, manage Windows drive mappings and launch recovery workflows from one native desktop app.</p>
+            <div class="buttons"><a class="btn btn-primary" href="https://github.com/User-4945/rclone-mission-control/releases/latest"><span aria-hidden="true">⬇️</span> Download stable</a><a class="btn btn-secondary" href="https://github.com/User-4945/rclone-mission-control/releases/tag/v0.1.9-alpha.1"><span aria-hidden="true">🧪</span> Try alpha.1</a></div>
+            <div class="platform-row" aria-label="Project requirements and licence"><span class="platform-chip"><span aria-hidden="true">🪟</span> Windows 10/11</span><span class="platform-chip"><span aria-hidden="true">🔗</span> Existing Rclone install</span><span class="platform-chip"><span aria-hidden="true">🌐</span> Provider-neutral</span><span class="platform-chip"><span aria-hidden="true">📜</span> MIT licensed</span></div>
         </div>
         <div class="hero-preview" aria-label="Sample Mission Control health overview">
-            <div class="preview-titlebar">
-                <div class="preview-brand"><img src="favicon.svg" alt="">Mission Control</div>
-                <div class="preview-live">Sample environment</div>
-            </div>
-            <div class="preview-body">
-                <span class="preview-kicker">Cloud operations</span>
-                <h2>All monitored systems operational</h2>
-                <div class="signal-grid">
-                    <div class="signal"><strong>8</strong><span>Healthy remotes</span></div>
-                    <div class="signal"><strong>0</strong><span>Active issues</span></div>
-                    <div class="signal"><strong>100%</strong><span>Health score</span></div>
-                </div>
-                <div class="remote-signal"><span class="remote-dot"></span><span>Archive Europe<br><small>Drive R: · checked just now</small></span><b>Healthy</b></div>
-                <div class="remote-signal"><span class="remote-dot"></span><span>Team Backup<br><small>Monitoring only · checked just now</small></span><b>Healthy</b></div>
-            </div>
+            <div class="preview-titlebar"><div class="preview-brand"><img src="favicon.svg" alt="">Mission Control</div><div class="preview-live">Local service connected</div></div>
+            <div class="preview-body"><span class="preview-kicker">Live operations · Sample data</span><h2>All monitored systems operational</h2><div class="signal-grid"><div class="signal"><strong>8</strong><span>Healthy remotes</span></div><div class="signal"><strong>0</strong><span>Active issues</span></div><div class="signal"><strong>100%</strong><span>Health score</span></div></div><div class="remote-signal"><span class="remote-icon" aria-hidden="true">🗄️</span><span>Archive Europe<br><small>Drive R: · checked just now</small></span><b>Healthy</b></div><div class="remote-signal"><span class="remote-icon" aria-hidden="true">☁️</span><span>Team Backup<br><small>Monitoring only · checked just now</small></span><b>Healthy</b></div></div>
         </div>
     </div>
 </section>
 
+<div class="proof-strip" aria-label="Project highlights"><div class="container proof-grid"><div class="proof"><span class="emoji" aria-hidden="true">🔍</span><div><strong>Dynamic discovery</strong><span>Uses actual Rclone remote names</span></div></div><div class="proof"><span class="emoji" aria-hidden="true">🛡️</span><div><strong>Read-only health checks</strong><span>No surprise recovery actions</span></div></div><div class="proof"><span class="emoji" aria-hidden="true">💾</span><div><strong>Settings preserved</strong><span>Safe updates and reinstalls</span></div></div><div class="proof"><span class="emoji" aria-hidden="true">🎨</span><div><strong>Adaptive themes</strong><span>System, light and dark</span></div></div></div></div>
+
 <section id="screenshots">
     <div class="container">
-
-        <div class="section-heading">
-            <h2>A clearer view of your clouds</h2>
-            <p>
-                Monitor your Rclone environment from
-                a single desktop dashboard.
-            </p>
-        </div>
-
-        <div class="card screenshot">
-            <img
-                src="screenshots/desktop-light.png"
-                alt="Rclone Mission Control desktop dashboard
-                     in light appearance mode"
-                loading="lazy">
-        </div>
-
-        <p class="status" style="text-align:center">
-            Screenshot uses sample remotes.
-        </p>
-
+        <div class="section-heading"><span class="section-kicker">Desktop experience</span><h2>A calmer view of every cloud</h2><p>A native Windows shell around a focused operations dashboard, shown here with sanitised sample remotes.</p></div>
+        <div class="card screenshot-shell"><div class="screenshot-toolbar"><div class="screenshot-label"><span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span> Rclone Mission Control</div><div class="screenshot-tabs" role="tablist" aria-label="Screenshot appearance"><button class="screenshot-tab" type="button" role="tab" aria-selected="true" data-screenshot="light">☀️ Light</button><button class="screenshot-tab" type="button" role="tab" aria-selected="false" data-screenshot="dark">🌙 Dark</button></div></div><div class="screenshot-frame"><img id="desktopScreenshot" src="screenshots/desktop-light.png" alt="Rclone Mission Control desktop dashboard in light mode" loading="lazy"></div></div>
+        <p class="caption">✨ Screenshots contain sample names and synthetic storage data—never personal remotes.</p>
     </div>
 </section>
 
 <section id="features">
     <div class="container">
-
-        <div class="section-heading">
-            <h2>Everything in one mission centre</h2>
-            <p>
-                Helpful tools for monitoring,
-                diagnostics and recovery.
-            </p>
+        <div class="section-heading"><span class="section-kicker">Mission capabilities</span><h2>Built for monitoring, diagnostics and recovery</h2><p>Provider-neutral tools that adapt when remotes are added, removed or renamed.</p></div>
+        <div class="feature-grid">
+            <article class="card feature"><div class="feature-icon" aria-hidden="true">🛰️</div><h3>Automatic remote discovery</h3><p>Reads configured remotes directly from Rclone and preserves names containing spaces and Unicode characters.</p><span class="feature-tag">No provider assumptions</span></article>
+            <article class="card feature"><div class="feature-icon" aria-hidden="true">💚</div><h3>Layered health monitoring</h3><p>Separates remote access, Windows mount state, quota data and recent observations so one green signal cannot hide another failure.</p><span class="feature-tag">Clear health evidence</span></article>
+            <article class="card feature"><div class="feature-icon" aria-hidden="true">🧭</div><h3>Mission Insights</h3><p>Turns current checks and historical events into concise, operator-focused explanations and next actions.</p></article>
+            <article class="card feature"><div class="feature-icon" aria-hidden="true">🔎</div><h3>Log explorer</h3><p>Surfaces important Rclone messages, severity, category and raw evidence without losing historical context.</p></article>
+            <article class="card feature"><div class="feature-icon" aria-hidden="true">🔐</div><h3>OAuth recovery</h3><p>Launches explicit reconnect workflows for the selected remote and verifies the result afterwards.</p></article>
+            <article class="card feature"><div class="feature-icon" aria-hidden="true">🔤</div><h3>Drive-letter control</h3><p>Choose a Windows drive letter—or monitoring only—for every discovered remote, then save and restart managed mounts.</p></article>
+            <article class="card feature"><div class="feature-icon" aria-hidden="true">⚡</div><h3>Sign-in AutoMount</h3><p>Opt individual mappings into Windows sign-in startup through a Mission Control-owned startup entry.</p></article>
+            <article class="card feature"><div class="feature-icon" aria-hidden="true">🪟</div><h3>Native desktop shell</h3><p>Runs in its own Windows window with the radar icon, keyboard navigation and System, Light and Dark themes.</p></article>
         </div>
-
-        <div class="grid">
-
-            <article class="card feature">
-                <div class="feature-icon" aria-hidden="true">RD</div>
-                <h3>Remote Discovery</h3>
-                <p>
-                    Discover configured Rclone remotes
-                    without manually entering their names.
-                </p>
-            </article>
-
-            <article class="card feature">
-                <div class="feature-icon" aria-hidden="true">HM</div>
-                <h3>Health Monitoring</h3>
-                <p>
-                    Review remote accessibility,
-                    mount status and health-check results.
-                </p>
-            </article>
-
-            <article class="card feature">
-                <div class="feature-icon" aria-hidden="true">MI</div>
-                <h3>Mission Insights</h3>
-                <p>
-                    Understand recent failures,
-                    successful checks and system activity.
-                </p>
-            </article>
-
-            <article class="card feature">
-                <div class="feature-icon" aria-hidden="true">LA</div>
-                <h3>Log Analysis</h3>
-                <p>
-                    Investigate diagnostic messages
-                    and identify problems requiring attention.
-                </p>
-            </article>
-
-            <article class="card feature">
-                <div class="feature-icon" aria-hidden="true">OR</div>
-                <h3>OAuth Recovery</h3>
-                <p>
-                    Access operator-controlled workflows
-                    for reconnecting affected remotes.
-                </p>
-            </article>
-
-            <article class="card feature">
-                <div class="feature-icon" aria-hidden="true">WD</div>
-                <h3>Windows Desktop</h3>
-                <p>
-                    Enjoy a native desktop window
-                    with light and dark appearance options.
-                </p>
-            </article>
-
-        </div>
-
     </div>
+</section>
+
+<section aria-labelledby="workflow-title">
+    <div class="container"><div class="section-heading"><span class="section-kicker">Operator workflow</span><h2 id="workflow-title">From signal to recovery</h2><p>Mission Control keeps observation separate from action, so you stay in control.</p></div><div class="workflow"><article class="card workflow-step"><h3>Observe</h3><p>Discover remotes and collect access, mount, quota and log signals without restarting anything.</p></article><article class="card workflow-step"><h3>Understand</h3><p>Review the active issue, supporting evidence, history and a practical suggested response.</p></article><article class="card workflow-step"><h3>Recover</h3><p>Launch an explicit mount or OAuth workflow and verify the new observation before resolving the incident.</p></article></div></div>
 </section>
 
 <section id="download">
     <div class="container">
-
-        <div class="section-heading">
-            <h2>Ready for launch?</h2>
-            <p>
-                Explore the latest available releases.
-            </p>
+        <div class="section-heading"><span class="section-kicker">Choose your channel</span><h2>Download Mission Control</h2><p>Use stable for the safest experience, or preview the newest desktop and mapping improvements.</p></div>
+        <div class="download-grid">
+            <article class="card release-card featured"><span class="release-type"><span aria-hidden="true">✅</span> Latest stable</span><h3>v0.1.2</h3><p>The recommended release for normal use.</p><ul class="release-points"><li>Windows setup EXE</li><li>Optional ZIP package</li><li>Preserves existing Rclone configuration</li></ul><div class="buttons"><a class="btn btn-primary btn-small" href="https://github.com/User-4945/rclone-mission-control/releases/latest">⬇️ Get stable</a><a class="btn btn-secondary btn-small" href="https://github.com/User-4945/rclone-mission-control/releases/tag/v0.1.2">Notes</a></div></article>
+            <article class="card release-card"><span class="release-type preview"><span aria-hidden="true">🧪</span> Development preview</span><h3>v0.1.9-alpha.1</h3><p>The Fluent UI and all-remotes mapping preview with the corrected setup payload.</p><ul class="release-points"><li>Complete installer payload</li><li>Inline drive-letter controls</li><li>Verified in-app updates</li></ul><div class="buttons"><a class="btn btn-primary btn-small" href="https://github.com/User-4945/rclone-mission-control/releases/download/v0.1.9-alpha.1/Rclone-Mission-Control-v0.1.9-alpha.1-Setup.exe">⬇️ Get alpha.1</a><a class="btn btn-secondary btn-small" href="https://github.com/User-4945/rclone-mission-control/releases/tag/v0.1.9-alpha.1">Notes</a></div></article>
         </div>
-
-        <div class="card download-panel">
-
-            <span class="release-label">
-                Latest published stable: v0.1.2
-            </span>
-
-            <h2>Download Mission Control</h2>
-
-            <p>
-                Download the Windows installer from GitHub.
-                An existing Rclone installation is required.
-                The current published installer is unsigned.
-            </p>
-
-            <div class="buttons">
-
-                <a class="btn btn-primary"
-                   href="https://github.com/User-4945/rclone-mission-control/releases/latest">
-                    Get stable release
-                </a>
-
-                <a class="btn btn-secondary"
-                   href="https://github.com/User-4945/rclone-mission-control/releases">
-                    View all releases
-                </a>
-
-            </div>
-
-            <p>
-                Drive mounting requires WinFsp.
-                Monitoring does not require mapped drives.
-            </p>
-
-        </div>
-
+        <div class="release-note"><strong>⚠️ Before installing:</strong> Rclone must already be installed and configured. The installer is currently unsigned, so Windows may display a SmartScreen prompt. Drive mounting additionally requires WinFsp; monitoring does not.</div>
     </div>
 </section>
 
-<section id="roadmap">
-    <div class="container">
+<section id="safety"><div class="container safety-grid"><div class="card safety-intro"><span class="section-kicker">Safety by design</span><h2>Your Rclone installation stays yours.</h2><p>Mission Control is a companion application. Its packages do not include Rclone, cloud credentials or your live configuration.</p></div><div class="safety-list"><div class="safety-item"><span class="emoji" aria-hidden="true">🚫</span><strong>No bundled Rclone binary</strong><span>Point setup to an existing installation; Mission Control never replaces it.</span></div><div class="safety-item"><span class="emoji" aria-hidden="true">🔒</span><strong>No credentials in releases</strong><span>Published packages exclude rclone.conf, tokens, logs and runtime snapshots.</span></div><div class="safety-item"><span class="emoji" aria-hidden="true">💾</span><strong>Upgrade-safe preferences</strong><span>Saved mappings, settings and operational history are preserved during updates.</span></div><div class="safety-item"><span class="emoji" aria-hidden="true">🧑‍✈️</span><strong>Operator-approved recovery</strong><span>Health checks observe. Recovery actions happen only when you request them.</span></div></div></div></section>
 
-        <div class="section-heading">
-            <h2>What's next?</h2>
-            <p>
-                Mission Control is actively evolving.
-            </p>
-        </div>
-
-        <div class="roadmap">
-
-            <article class="card roadmap-item">
-                <h3>Released · Operation Deep Scan</h3>
-                <p>
-                    Published development preview
-                    focused on richer health insights,
-                    diagnostics and recovery guidance.
-                </p>
-            </article>
-
-            <article class="card roadmap-item">
-                <h3>Validated preview · Operation AutoMount</h3>
-                <p>
-                    v0.1.8-alpha-3 delivers independent installation,
-                    dynamic remote discovery, drive-letter controls and
-                    opt-in Windows sign-in AutoMount.
-                </p>
-            </article>
-
-            <article class="card roadmap-item">
-                <h3>Development pre-release · v0.1.9-alpha.1</h3>
-                <p>
-                    Fluent desktop controls, all-remotes mapping edits,
-                    verified in-app installer execution and a clearer
-                    operator workflow, with a corrected complete installer payload.
-                </p>
-            </article>
-
-        </div>
-
-        <div class="notice">
-            <strong>Pre-release notice:</strong>
-            Alpha releases are intended for testing and may change before
-            the next stable release. Existing stable releases remain available.
-        </div>
-
-    </div>
-</section>
-
-<section>
-    <div class="container">
-
-        <div class="section-heading">
-            <h2>Help shape the project</h2>
-            <p>
-                Found a bug? Have an idea?
-                Contributions and constructive feedback
-                are welcome.
-            </p>
-
-            <div class="buttons">
-
-                <a class="btn btn-primary"
-                   href="https://github.com/User-4945/rclone-mission-control/issues">
-                    Report an Issue
-                </a>
-
-                <a class="btn btn-secondary"
-                   href="https://github.com/User-4945/rclone-mission-control/discussions">
-                    Join Discussions
-                </a>
-
-            </div>
-        </div>
-
-    </div>
-</section>
-
+<section class="cta"><div class="container cta-card"><div><h2>Help guide the next mission 🚀</h2><p>Report a bug, propose a diagnostic workflow or contribute a focused improvement.</p></div><div class="buttons"><a class="btn btn-primary" href="https://github.com/User-4945/rclone-mission-control/issues">🐛 Report an issue</a><a class="btn btn-secondary" href="https://github.com/User-4945/rclone-mission-control/discussions">💬 Join discussions</a></div></div></section>
 </main>
 
 <footer>
-    <div class="container">
-
-        <strong>Rclone Mission Control</strong>
-
-        <p>
-            Open-source Windows monitoring
-            and diagnostics companion for Rclone.
-        </p>
-
-        <p>
-            Licensed under MIT.
-            <a href="https://github.com/User-4945/rclone-mission-control">
-                Source code on GitHub
-            </a>
-        </p>
-
-        <p>
-            Rclone Mission Control is an independent
-            community project.
-            It is not affiliated with, endorsed by,
-            sponsored by or maintained by the
-            official Rclone project.
-        </p>
-
-    </div>
+    <div class="container footer-grid"><div class="footer-about"><div class="footer-brand"><img src="favicon.svg" alt="">Rclone Mission Control</div><p class="footer-copy">An open-source Windows monitoring, diagnostics and recovery companion for Rclone. Independent from the official Rclone project.</p></div><div class="footer-column"><strong>Project</strong><a href="https://github.com/User-4945/rclone-mission-control">⌨️ Source code</a><a href="https://github.com/User-4945/rclone-mission-control/releases">📦 All releases</a><a href="https://github.com/User-4945/rclone-mission-control/issues">🐛 Issues</a></div><div class="footer-column"><strong>Documentation</strong><a href="https://github.com/User-4945/rclone-mission-control#download-and-install">🧭 Get started</a><a href="https://github.com/User-4945/rclone-mission-control/blob/main/docs/roadmap.md">🗺️ Roadmap</a><a href="https://github.com/User-4945/rclone-mission-control/blob/main/LICENSE">📜 MIT licence</a></div></div>
+    <div class="container footer-bottom">Built for Rclone operators with ☁️, telemetry and a healthy respect for backups.</div>
 </footer>
 
 <script>
 (function () {
     "use strict";
+    const root = document.documentElement;
+    const themeButton = document.getElementById("themeToggle");
+    const colourScheme = window.matchMedia("(prefers-color-scheme: dark)");
+    const themeOrder = ["system", "light", "dark"];
+    const themeLabels = { system: "🖥️ System", light: "☀️ Light", dark: "🌙 Dark" };
+    let selectedTheme = localStorage.getItem("mission-control-site-theme");
+    if (!themeOrder.includes(selectedTheme)) selectedTheme = "system";
 
-    const button = document.getElementById("themeToggle");
-
-    const media = window.matchMedia(
-        "(prefers-color-scheme: dark)"
-    );
-
-    const savedTheme = localStorage.getItem("mission-control-theme");
-    let theme = savedTheme === "dark" || savedTheme === "light"
-        ? savedTheme
-        : media.matches ? "dark" : "light";
-    let manuallySelected = savedTheme !== null;
-
-    function applyTheme(value) {
-        theme = value;
-
-        document.documentElement.setAttribute(
-            "data-theme",
-            theme
-        );
-
-        button.textContent = theme === "dark" ? "Light" : "Dark";
-
-        button.setAttribute(
-            "aria-label",
-            theme === "dark"
-                ? "Switch to light theme"
-                : "Switch to dark theme"
-        );
+    function applyTheme() {
+        const effectiveTheme = selectedTheme === "system" ? (colourScheme.matches ? "dark" : "light") : selectedTheme;
+        root.setAttribute("data-theme", effectiveTheme);
+        themeButton.textContent = themeLabels[selectedTheme];
+        themeButton.setAttribute("aria-label", "Colour theme: " + selectedTheme + ". Activate to change theme.");
     }
 
-    button.addEventListener("click", function () {
-        manuallySelected = true;
-        const nextTheme = theme === "dark" ? "light" : "dark";
-        localStorage.setItem("mission-control-theme", nextTheme);
-        applyTheme(nextTheme);
+    themeButton.addEventListener("click", function () {
+        const index = themeOrder.indexOf(selectedTheme);
+        selectedTheme = themeOrder[(index + 1) % themeOrder.length];
+        localStorage.setItem("mission-control-site-theme", selectedTheme);
+        applyTheme();
     });
+    colourScheme.addEventListener("change", function () { if (selectedTheme === "system") applyTheme(); });
 
-    media.addEventListener("change", function (event) {
-        if (!manuallySelected) {
-            applyTheme(event.matches ? "dark" : "light");
-        }
+    const screenshot = document.getElementById("desktopScreenshot");
+    document.querySelectorAll("[data-screenshot]").forEach(function (tab) {
+        tab.addEventListener("click", function () {
+            const mode = tab.dataset.screenshot;
+            document.querySelectorAll("[data-screenshot]").forEach(function (candidate) { candidate.setAttribute("aria-selected", String(candidate === tab)); });
+            screenshot.src = "screenshots/desktop-" + mode + ".png";
+            screenshot.alt = "Rclone Mission Control desktop dashboard in " + mode + " mode";
+        });
     });
-
-    applyTheme(theme);
+    applyTheme();
 })();
 </script>
-
 </body>
 </html>
