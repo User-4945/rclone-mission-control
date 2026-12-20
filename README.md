@@ -6,9 +6,9 @@
 
 [**Download latest stable release**](https://github.com/User-4945/rclone-mission-control/releases/latest) · [All releases](https://github.com/User-4945/rclone-mission-control/releases) · [Report a bug](https://github.com/User-4945/rclone-mission-control/issues) · [Discussions](https://github.com/User-4945/rclone-mission-control/discussions)
 
-> **Current stable release:** `v0.1.0`. Development builds are published as GitHub pre-releases. Monitoring works without drive mappings or WinFsp. Health checks do not restart mounts or reconnect accounts. Recovery and automatic mounting require explicit operator preferences.
+> **Current stable release:** `v0.1.2`. Development builds are published as GitHub pre-releases. Monitoring works without drive mappings or WinFsp. Health checks do not restart mounts or reconnect accounts. Recovery and automatic mounting require explicit operator preferences.
 
-> **Release status:** `v0.1.2` is the latest stable release. `v0.1.8-alpha-3` is the latest validated pre-release; `v0.1.9-alpha` is the active development line and is not yet published.
+> **Release status:** `v0.1.2` is the latest stable release. `v0.1.9-alpha` is the current development pre-release; `v0.1.8-alpha-3` remains available as the validated Operation AutoMount preview.
 >
 > **Independent project:** Not affiliated with, endorsed by or maintained by the official Rclone project. Rclone must be installed separately.
 
