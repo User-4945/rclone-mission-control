@@ -527,7 +527,19 @@ finally {
     else {
         Remove-Item Env:RCLONE_MOCK_TRACE -ErrorAction SilentlyContinue
     }
-    if (Test-Path -LiteralPath $TemporaryRoot) {
-        Remove-Item -LiteralPath $TemporaryRoot -Recurse -Force
+    for ($cleanupAttempt = 0; $cleanupAttempt -lt 20; $cleanupAttempt++) {
+        if (-not (Test-Path -LiteralPath $TemporaryRoot)) {
+            break
+        }
+        try {
+            Remove-Item -LiteralPath $TemporaryRoot -Recurse -Force -ErrorAction Stop
+            break
+        }
+        catch {
+            if ($cleanupAttempt -eq 19) {
+                throw
+            }
+            Start-Sleep -Milliseconds 250
+        }
     }
 }
