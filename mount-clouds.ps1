@@ -1,7 +1,9 @@
 param(
     [Guid]$RecoveryId = [Guid]::Empty,
 
-    [string]$ProjectRoot = $PSScriptRoot
+    [string]$ProjectRoot = $PSScriptRoot,
+
+    [string]$PreviousMountPlanPath
 )
 
 Set-StrictMode -Version Latest
@@ -18,6 +20,7 @@ $RecoveryStateFile = Join-Path $ProjectRoot "recovery-state.json"
 $RecoveryMutex = [System.Threading.Mutex]::new($false, "Local\RcloneMissionControlRecovery")
 $OwnsRecoveryMutex = $false
 $ActiveRecoveryId = if ($RecoveryId -eq [Guid]::Empty) { [Guid]::NewGuid() } else { $RecoveryId }
+$ResolvedPreviousMountPlanPath = $null
 
 function Set-RecoveryState {
     param(
@@ -70,7 +73,34 @@ try {
 
     $RemoteDefinitions = @(Get-ConfiguredRemotes -RcloneExecutable $RcloneExe)
     $MountsByRemote = Get-ConfiguredMounts -ProjectRoot $ProjectRoot -Remotes $RemoteDefinitions
-    if ($MountsByRemote.Count -eq 0) {
+    $PreviousMounts = [System.Collections.Generic.List[object]]::new()
+    if (-not [string]::IsNullOrWhiteSpace($PreviousMountPlanPath)) {
+        $ResolvedPreviousMountPlanPath = [System.IO.Path]::GetFullPath($PreviousMountPlanPath)
+        $expectedPlanDirectory = [System.IO.Path]::GetFullPath($ProjectRoot).TrimEnd("\")
+        if ([System.IO.Path]::GetDirectoryName($ResolvedPreviousMountPlanPath).TrimEnd("\") -cne $expectedPlanDirectory -or
+            [System.IO.Path]::GetFileName($ResolvedPreviousMountPlanPath) -notmatch '^recovery-mount-plan-[0-9a-f-]{36}\.json$' -or
+            -not (Test-Path -LiteralPath $ResolvedPreviousMountPlanPath -PathType Leaf)) {
+            throw "The previous mount plan path is invalid."
+        }
+        $plan = Get-Content -LiteralPath $ResolvedPreviousMountPlanPath -Raw -Encoding UTF8 |
+            ConvertFrom-Json -ErrorAction Stop
+        $planMounts = Get-ObjectPropertyValue -InputObject $plan -Name "mounts" -DefaultValue @()
+        foreach ($mapping in @($planMounts)) {
+            $remoteName = [string](Get-ObjectPropertyValue -InputObject $mapping -Name "remote")
+            $drive = [string](Get-ObjectPropertyValue -InputObject $mapping -Name "drive")
+            $logFile = [string](Get-ObjectPropertyValue -InputObject $mapping -Name "logFile")
+            if ([string]::IsNullOrWhiteSpace($remoteName) -or $drive -notmatch '^[A-Za-z]:?$' -or
+                ($logFile -and [System.IO.Path]::GetFileName($logFile) -ne $logFile)) {
+                throw "The previous mount plan contains an invalid entry."
+            }
+            $PreviousMounts.Add([pscustomobject]@{
+                Remote = $remoteName
+                Drive = $drive.TrimEnd(":").ToUpperInvariant() + ":"
+                LogFile = $logFile
+            })
+        }
+    }
+    if ($MountsByRemote.Count -eq 0 -and $PreviousMounts.Count -eq 0) {
         throw "No remotes have drive mappings. Add mappings to mounts.json before restarting mounts."
     }
     Assert-WinFspInstalled
@@ -83,7 +113,8 @@ try {
     Set-RecoveryState -State "started" -Message "Restarting configured managed mounts."
     # Match the command emitted by this installation, including the remote, drive and
     # log path. A matching drive letter alone cannot establish mount ownership.
-    $managedCommands = foreach ($definition in $RemoteDefinitions) {
+    $managedCommands = [System.Collections.Generic.List[string]]::new()
+    foreach ($definition in $RemoteDefinitions) {
         if (-not $MountsByRemote.ContainsKey($definition.Name)) { continue }
         $mapping = $MountsByRemote[$definition.Name]
         $logName = Get-RcloneLogFileName -RemoteName $definition.Name -ConfiguredFileName $mapping.LogFile
@@ -91,7 +122,20 @@ try {
         $remoteArgument = [regex]::Escape(('"{0}"' -f $definition.Remote.Replace('"', '\"')))
         $driveArgument = [regex]::Escape($mapping.Drive)
         $logArgument = [regex]::Escape(('"{0}"' -f $logPath))
-        "^\s*(?:`"[^`"]+`"|\S+)\s+mount\s+$remoteArgument\s+$driveArgument\s+.*--log-file\s+$logArgument\s+--log-level\s+INFO\s*$"
+        $managedCommands.Add("^\s*(?:`"[^`"]+`"|\S+)\s+mount\s+$remoteArgument\s+$driveArgument\s+.*--log-file\s+$logArgument\s+--log-level\s+INFO\s*$")
+    }
+    foreach ($previous in $PreviousMounts) {
+        $definition = $RemoteDefinitions | Where-Object {
+            [string]::Equals($_.Name, $previous.Remote, [StringComparison]::Ordinal)
+        } | Select-Object -First 1
+        if (-not $definition) { continue }
+        $logName = Get-RcloneLogFileName -RemoteName $definition.Name -ConfiguredFileName $previous.LogFile
+        $logPath = Join-Path $LogDirectory $logName
+        $remoteArgument = [regex]::Escape(('"{0}"' -f $definition.Remote.Replace('"', '\"')))
+        $driveArgument = [regex]::Escape($previous.Drive)
+        $logArgument = [regex]::Escape(('"{0}"' -f $logPath))
+        $pattern = "^\s*(?:`"[^`"]+`"|\S+)\s+mount\s+$remoteArgument\s+$driveArgument\s+.*--log-file\s+$logArgument\s+--log-level\s+INFO\s*$"
+        if (-not $managedCommands.Contains($pattern)) { $managedCommands.Add($pattern) }
     }
     $ManagedMountProcesses = @(foreach ($candidate in Get-CimInstance Win32_Process -Filter "Name = 'rclone.exe'") {
         if ($candidate.ExecutablePath -ine $RcloneExe) { continue }
@@ -120,10 +164,14 @@ try {
     }
 
     $mountDrives = @($MountsByRemote.Values | ForEach-Object { $_.Drive.ToUpperInvariant() } | Sort-Object -Unique)
+    $cleanupDrives = @(
+        @($mountDrives) + @($PreviousMounts | ForEach-Object { $_.Drive.ToUpperInvariant() }) |
+            Sort-Object -Unique
+    )
     $unavailableDrives = @()
     for ($attempt = 0; $attempt -lt 20; $attempt++) {
         $driveInventory = Get-WindowsDriveLetterInventory
-        $unavailableDrives = @($mountDrives | Where-Object { $driveInventory.ContainsKey($_) })
+        $unavailableDrives = @($cleanupDrives | Where-Object { $driveInventory.ContainsKey($_) })
         if ($unavailableDrives.Count -eq 0) {
             break
         }
@@ -162,7 +210,16 @@ try {
     }
 
     Set-RecoveryState -State "verifying" -Message "Mounts restarted; running a fresh health check."
-    Start-Sleep -Seconds 10
+    $pendingMountDrives = @($mountDrives)
+    for ($attempt = 0; $attempt -lt 120 -and $pendingMountDrives.Count -gt 0; $attempt++) {
+        Start-Sleep -Milliseconds 500
+        $pendingMountDrives = @($mountDrives | Where-Object {
+            -not (Test-Path -LiteralPath ("{0}\" -f $_))
+        })
+    }
+    if ($pendingMountDrives.Count -gt 0) {
+        throw "Managed mount drive(s) did not become available after startup: $($pendingMountDrives -join ', ')."
+    }
     & (Join-Path $ProjectRoot "check-rclone.ps1") `
         -NoUi -ProjectRoot $ProjectRoot -RecoveryId $ActiveRecoveryId
 
@@ -184,8 +241,14 @@ try {
         throw "Mount verification failed for $($verificationFailures -join ', ')."
     }
 
+    $successMessage = if ($expectedRemotes.Count -eq 0) {
+        "Managed mounts stopped; no drive mappings remain."
+    }
+    else {
+        "All configured managed mounts passed the fresh health check."
+    }
     Set-RecoveryState -State "recovered" `
-        -Message "All configured managed mounts passed the fresh health check." `
+        -Message $successMessage `
         -VerifiedAt $freshStatus.checkedAt
 }
 catch {
@@ -201,6 +264,10 @@ catch {
     throw $failureMessage
 }
 finally {
+    if ($ResolvedPreviousMountPlanPath -and
+        (Test-Path -LiteralPath $ResolvedPreviousMountPlanPath -PathType Leaf)) {
+        Remove-Item -LiteralPath $ResolvedPreviousMountPlanPath -Force -ErrorAction SilentlyContinue
+    }
     if ($OwnsRecoveryMutex) {
         $RecoveryMutex.ReleaseMutex()
     }

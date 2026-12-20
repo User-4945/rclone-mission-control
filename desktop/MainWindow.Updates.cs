@@ -59,7 +59,7 @@ public partial class MainWindow
         var visible = offer is null ? Visibility.Collapsed : Visibility.Visible;
         DownloadUpdateButton.Visibility = LaterButton.Visibility = SkipButton.Visibility = visible;
         UpdateNotice.Visibility = visible;
-        DownloadUpdateButton.Content = "Download and install";
+        DownloadUpdateButton.Content = "Download, verify & install";
         LaterButton.Content = "Remind tomorrow";
         TransferBar.Visibility = Visibility.Collapsed;
         TransferDetail.Text = "";
@@ -145,15 +145,26 @@ public partial class MainWindow
                 });
                 _installer = await UpdateDownload.FetchAsync(offer, UpdateDirectory, progress, _windowLifetime.Token);
                 TransferBar.Visibility = Visibility.Collapsed;
-                TransferDetail.Text = "Installer size and SHA-256 verified.";
-                UpdateStatus.Text = "Mission Control must close to install this update. Setup will open for this installation.";
-                DownloadUpdateButton.Content = "Install now";
+                TransferDetail.Text = "Official GitHub asset size and SHA-256 verified.";
+            }
+
+            using var verified = await UpdateDownload.OpenVerifiedAsync(_installer, offer, _windowLifetime.Token);
+            var confirmation = MessageBox.Show(
+                $"Version {offer.Tag} is downloaded and verified.\n\nMission Control will close and Windows Setup will open. Your Rclone configuration and Mission Control preferences will be preserved.\n\nInstall this update now?",
+                "Install verified Mission Control update",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Information,
+                MessageBoxResult.Yes);
+            if (confirmation != MessageBoxResult.Yes)
+            {
+                UpdateStatus.Text = $"Verified installer for {offer.Tag} is ready. Select install when you are ready to close Mission Control.";
+                DownloadUpdateButton.Content = "Install verified update";
                 LaterButton.Content = "Install later";
                 return;
             }
 
-            using var verified = await UpdateDownload.OpenVerifiedAsync(_installer, offer, _windowLifetime.Token);
-            var start = new ProcessStartInfo(_installer) { UseShellExecute = false };
+            UpdateStatus.Text = "Opening verified Windows Setup…";
+            var start = new ProcessStartInfo(_installer) { UseShellExecute = true };
             start.ArgumentList.Add("--upgrade-from");
             start.ArgumentList.Add(Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory));
             using var setup = Process.Start(start) ?? throw new IOException("Windows could not start setup.");

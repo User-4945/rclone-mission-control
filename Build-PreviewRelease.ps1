@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string]$OutputPath = (Join-Path $PSScriptRoot "dist\Rclone-Mission-Control-v0.1.8-alpha-3.zip"),
+    [string]$OutputPath = (Join-Path $PSScriptRoot "dist\Rclone-Mission-Control-v0.1.9-alpha.zip"),
 
     [string]$DotNetPath = "dotnet.exe"
 )
@@ -50,6 +50,7 @@ $allowList = @(
     "desktop\MissionControl.Desktop.csproj",
     "desktop\MainWindow.xaml",
     "desktop\MainWindow.xaml.cs",
+    "desktop\NativeWindowStyle.cs",
     "desktop\UpdateChecker.cs",
     "desktop\UpdateDownload.cs",
     "desktop\MainWindow.Updates.cs",
@@ -85,6 +86,7 @@ $allowList = @(
     "docs\release-notes-v0.1.4-alpha.md",
     "docs\release-notes-v0.1.5-alpha.md",
     "docs\release-notes-v0.1.8-alpha-3.md",
+    "docs\release-notes-v0.1.9-alpha.md",
     "docs\screenshots\desktop-light.png",
     "docs\screenshots\desktop-dark.png",
     "docs\roadmap.md",

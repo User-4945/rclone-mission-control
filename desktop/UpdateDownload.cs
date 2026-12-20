@@ -17,6 +17,13 @@ internal static class UpdateDownload
     internal static string InstallerPath(string directory, UpdateChecker.UpdateOffer offer) =>
         Path.Combine(directory, Path.GetFileName(new Uri(offer.DownloadUrl).LocalPath));
 
+    private static void ApplyInternetZoneMarker(string path)
+    {
+        // Keep Windows Attachment Manager and SmartScreen in the execution path even
+        // though HttpClient, unlike a browser, does not create this marker for us.
+        File.WriteAllText(path + ":Zone.Identifier", "[ZoneTransfer]\r\nZoneId=3\r\n");
+    }
+
     // Hold this handle until the installer has started so the checked file cannot be replaced.
     internal static async Task<FileStream> OpenVerifiedAsync(string path, UpdateChecker.UpdateOffer offer, CancellationToken token)
     {
@@ -47,7 +54,12 @@ internal static class UpdateDownload
         var path = InstallerPath(directory, offer);
         if (File.Exists(path))
         {
-            try { using var cached = await OpenVerifiedAsync(path, offer, token); return path; }
+            try
+            {
+                using var cached = await OpenVerifiedAsync(path, offer, token);
+                ApplyInternetZoneMarker(path);
+                return path;
+            }
             catch (InvalidDataException) { /* Replace the damaged cache after verifying a new download. */ }
         }
 
@@ -81,6 +93,12 @@ internal static class UpdateDownload
             }
             using (await OpenVerifiedAsync(temporary, offer, deadline.Token)) { }
             File.Move(temporary, path, overwrite: true);
+            try { ApplyInternetZoneMarker(path); }
+            catch
+            {
+                File.Delete(path);
+                throw;
+            }
             return path;
         }
         finally { File.Delete(temporary); }

@@ -13,6 +13,13 @@
             <SolidColorBrush x:Key="Accent" Color="#63B8F2"/>
             <SolidColorBrush x:Key="NavigationHover" Color="#21334D"/>
             <SolidColorBrush x:Key="NavigationSelected" Color="#1C3954"/>
+            <SolidColorBrush x:Key="SurfaceElevated" Color="#1D2B42"/>
+            <SolidColorBrush x:Key="ControlFill" Color="#1A2940"/>
+            <SolidColorBrush x:Key="ControlHover" Color="#263A56"/>
+            <SolidColorBrush x:Key="ControlPressed" Color="#304866"/>
+            <SolidColorBrush x:Key="AccentForeground" Color="#07131F"/>
+            <SolidColorBrush x:Key="Success" Color="#54D89A"/>
+            <SolidColorBrush x:Key="Danger" Color="#FF8A96"/>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

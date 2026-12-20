@@ -45,6 +45,12 @@ try {
         -not (Test-Path -LiteralPath (Join-Path $programsRoot "Rclone Mission Control.lnk"))) {
         throw "Disposable setup did not create both owned shortcuts."
     }
+    $installManifest = Get-Content -LiteralPath (Join-Path $appRoot "mission-control-install.json") `
+        -Raw -Encoding UTF8 | ConvertFrom-Json -ErrorAction Stop
+    if ($installManifest.product -cne "Rclone Mission Control" -or
+        $installManifest.version -cne "0.1.9-alpha") {
+        throw "The independent install manifest does not identify v0.1.9-alpha."
+    }
 
     & (Join-Path $appRoot "Uninstall-MissionControl.ps1") `
         -StartupDirectory $startupRoot -ProgramsPath $programsRoot -Confirm:$false

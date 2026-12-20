@@ -374,6 +374,35 @@ try {
 
     $apiFixture = Join-Path $TemporaryRoot "api-fixture"
     New-FixtureProject -Path $apiFixture -Scenario "normal"
+    [System.IO.File]::WriteAllText(
+        (Join-Path $apiFixture "mount-clouds.ps1"),
+        @'
+param(
+    [Guid]$RecoveryId = [Guid]::Empty,
+    [string]$ProjectRoot = $PSScriptRoot,
+    [string]$PreviousMountPlanPath
+)
+$ErrorActionPreference = "Stop"
+$state = [ordered]@{
+    actionId = $RecoveryId.ToString()
+    action = "mount-restart"
+    state = "recovered"
+    message = "Fixture managed mounts restarted."
+    startedAt = (Get-Date).ToString("o")
+    updatedAt = (Get-Date).ToString("o")
+    verifiedAt = (Get-Date).ToString("o")
+}
+[System.IO.File]::WriteAllText(
+    (Join-Path $ProjectRoot "recovery-state.json"),
+    ($state | ConvertTo-Json -Depth 5),
+    [System.Text.UTF8Encoding]::new($false)
+)
+if ($PreviousMountPlanPath -and (Test-Path -LiteralPath $PreviousMountPlanPath -PathType Leaf)) {
+    Remove-Item -LiteralPath $PreviousMountPlanPath -Force
+}
+'@,
+        [System.Text.UTF8Encoding]::new($false)
+    )
     $port = Get-Random -Minimum 19000 -Maximum 29000
     $apiScriptPath = Join-Path $apiFixture "start-api.ps1"
     $apiOutputPath = Join-Path $TemporaryRoot "api-server.stdout.log"
@@ -429,6 +458,10 @@ try {
         }
         Assert-True $ready "Local API fixture failed to start: $lastStartError"
         Assert-True ($rootStatus -eq 200) "Dashboard route returned HTTP $rootStatus. $lastStartError"
+        Assert-True ($rootResponse.Content -match 'id="save-mounts-button"' -and
+            $rootResponse.Content -match '/mount-preferences/apply' -and
+            $rootResponse.Content -match 'mount-letter-select') `
+            "The dashboard must render all-remotes drive controls and the save-and-restart action."
 
         $firstSnapshot = Invoke-RestMethod -Uri "$baseUri/status" -TimeoutSec 10
         Assert-True ($firstSnapshot.remotes.Count -eq 2) "Clean API startup should discover fixture remotes."
@@ -468,6 +501,96 @@ try {
             -not $removedPreference.startup.mountsDrives) `
             "Monitoring-only mode did not keep desktop startup while disabling sign-in AutoMount."
         Write-Output "PASS: API drive preference editing and owned Startup Apps synchronization"
+
+        $batchPreferences = Invoke-RestMethod -Uri "$baseUri/mount-preferences" -TimeoutSec 10
+        $batchDrives = @($batchPreferences.preferences[0].availableDrives)
+        Assert-True ($batchDrives.Count -ge 2) "The fixture needs two drive letters for the batch API test."
+        $batchResponse = Invoke-RestMethod -Uri "$baseUri/mount-preferences/apply" -Method POST `
+            -ContentType "application/json" -Body (@{
+                mappings = @(
+                    @{remoteName="Archive";drive=$batchDrives[0];autoMount=$true},
+                    @{remoteName="Drive A";drive=$batchDrives[1];autoMount=$false}
+                )
+            } | ConvertTo-Json -Depth 5 -Compress) -TimeoutSec 10
+        Assert-True ($batchResponse.ok -and $batchResponse.actionId) `
+            "Saving the complete remote inventory did not start managed-mount recovery."
+        $batchMounts = Get-Content -LiteralPath (Join-Path $apiFixture "mounts.json") -Raw -Encoding UTF8 |
+            ConvertFrom-Json
+        Assert-True ($batchMounts.mounts.Count -eq 2 -and
+            @($batchMounts.mounts | Where-Object remote -ceq "Archive").Count -eq 1 -and
+            @($batchMounts.mounts | Where-Object remote -ceq "Drive A").Count -eq 1) `
+            "The batch API did not write one mapping for every discovered fixture remote."
+        $batchRecovery = $null
+        for ($attempt = 0; $attempt -lt 40; $attempt++) {
+            Start-Sleep -Milliseconds 100
+            try {
+                $batchRecovery = Get-Content -LiteralPath (Join-Path $apiFixture "recovery-state.json") `
+                    -Raw -Encoding UTF8 | ConvertFrom-Json -ErrorAction Stop
+                if ($batchRecovery.actionId -eq $batchResponse.actionId -and $batchRecovery.state -eq "recovered") { break }
+            } catch { $batchRecovery = $null }
+        }
+        Assert-True ($batchRecovery -and $batchRecovery.actionId -eq $batchResponse.actionId -and
+            $batchRecovery.state -eq "recovered") "The batch API recovery worker did not complete."
+
+        $duplicateBatchStatus = Get-HttpStatus -Uri "$baseUri/mount-preferences/apply" -Method POST `
+            -ContentType "application/json" -Body (@{
+                mappings = @(
+                    @{remoteName="Archive";drive=$batchDrives[0];autoMount=$false},
+                    @{remoteName="Drive A";drive=$batchDrives[0];autoMount=$false}
+                )
+            } | ConvertTo-Json -Depth 5 -Compress)
+        Assert-True ($duplicateBatchStatus -eq 400) "Duplicate batch drive assignments must return HTTP 400."
+
+        $stopResponse = Invoke-RestMethod -Uri "$baseUri/mount-preferences/apply" -Method POST `
+            -ContentType "application/json" -Body (@{
+                mappings = @(
+                    @{remoteName="Archive";drive=$null;autoMount=$false},
+                    @{remoteName="Drive A";drive=$null;autoMount=$false}
+                )
+            } | ConvertTo-Json -Depth 5 -Compress) -TimeoutSec 10
+        Assert-True ($stopResponse.ok -and $stopResponse.actionId) `
+            "Removing the last mapping did not start stop-only managed-mount recovery."
+        $clearedMounts = Get-Content -LiteralPath (Join-Path $apiFixture "mounts.json") -Raw -Encoding UTF8 |
+            ConvertFrom-Json
+        Assert-True ($clearedMounts.mounts.Count -eq 0) "Monitoring-only batch mode did not clear current mappings."
+        for ($attempt = 0; $attempt -lt 40; $attempt++) {
+            Start-Sleep -Milliseconds 100
+            $remainingPlans = @(Get-ChildItem -LiteralPath $apiFixture -Filter "recovery-mount-plan-*.json" -File)
+            if ($remainingPlans.Count -eq 0) { break }
+        }
+        Assert-True (@(Get-ChildItem -LiteralPath $apiFixture -Filter "recovery-mount-plan-*.json" -File).Count -eq 0) `
+            "The stop-only recovery plan was not consumed and removed by the worker."
+        $recoveryPath = Join-Path $apiFixture "recovery-state.json"
+        [System.IO.File]::WriteAllText(
+            $recoveryPath,
+            (@{
+                actionId = [Guid]::NewGuid().ToString()
+                action = "mount-restart"
+                state = "started"
+                message = "Fixture recovery remains active."
+                startedAt = (Get-Date).ToString("o")
+                updatedAt = (Get-Date).ToString("o")
+                verifiedAt = $null
+            } | ConvertTo-Json -Depth 5),
+            [System.Text.UTF8Encoding]::new($false)
+        )
+        $mountsBeforeConflict = Get-Content -LiteralPath (Join-Path $apiFixture "mounts.json") -Raw -Encoding UTF8
+        $conflictingRecoveryStatus = Get-HttpStatus -Uri "$baseUri/mount-preferences/apply" -Method POST `
+            -ContentType "application/json" -Body (@{
+                mappings = @(
+                    @{remoteName="Archive";drive=$batchDrives[0];autoMount=$true},
+                    @{remoteName="Drive A";drive=$null;autoMount=$false}
+                )
+            } | ConvertTo-Json -Depth 5 -Compress)
+        Assert-True ($conflictingRecoveryStatus -eq 409) `
+            "A batch save must not start while another recovery is active."
+        Assert-True ((Get-Content -LiteralPath (Join-Path $apiFixture "mounts.json") -Raw -Encoding UTF8) -ceq
+            $mountsBeforeConflict) "A failed recovery launch did not roll back mounts.json exactly."
+        $rolledBackPreferences = Invoke-RestMethod -Uri "$baseUri/mount-preferences" -TimeoutSec 10
+        Assert-True (-not $rolledBackPreferences.startup.mountsDrives) `
+            "A failed recovery launch did not restore the owned Startup Apps mount state."
+        Remove-Item -LiteralPath $recoveryPath -Force
+        Write-Output "PASS: atomic all-remotes mapping save, duplicate rejection, restart and stop-only recovery"
 
         $scheduledSnapshot = $firstSnapshot
         for ($attempt = 0; $attempt -lt 120 -and -not $scheduledSnapshot.checkedAt; $attempt++) {

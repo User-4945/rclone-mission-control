@@ -4,6 +4,9 @@ mounts.json
 status.json
 notification-state.json
 recovery-state.json
+recovery-mount-plan-*.json
+.private-dotnet-sdk/
+.private-dotnet-install.ps1
 logs/
 *.log
 *.lock

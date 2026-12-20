@@ -8,7 +8,7 @@
 
 > **Current stable release:** `v0.1.0`. Development builds are published as GitHub pre-releases. Monitoring works without drive mappings or WinFsp. Health checks do not restart mounts or reconnect accounts. Recovery and automatic mounting require explicit operator preferences.
 
-> **Release status:** `v0.1.0` remains the stable release. `v0.1.8-alpha-3` (Operation AutoMount) is a validated pre-release for independent installation, migration and opt-in Windows sign-in mounting.
+> **Release status:** `v0.1.2` is the latest stable release. `v0.1.8-alpha-3` is the latest validated pre-release; `v0.1.9-alpha` is the active development line and is not yet published.
 >
 > **Independent project:** Not affiliated with, endorsed by or maintained by the official Rclone project. Rclone must be installed separately.
 
@@ -38,7 +38,7 @@ Managing several Rclone cloud remotes can mean switching between commands, logs 
 
 ### Operation AutoMount pre-release
 
-`v0.1.8-alpha-3` adds an independent per-user installation, Windows Installed Apps registration, manifest-aware uninstallation, migration of existing Mission Control state, and opt-in sign-in AutoMount. New remotes are discovered dynamically but remain monitoring-only until the operator assigns a drive and enables AutoMount.
+`v0.1.9-alpha` builds on the independent installer and AutoMount work with all-remotes drive editing, a Fluent desktop shell, and a verified in-app installer flow. New remotes are discovered dynamically and remain monitoring-only until the operator assigns a drive.
 
 ## Download and install
 
@@ -55,14 +55,14 @@ Managing several Rclone cloud remotes can mean switching between commands, logs 
 2. Download the **Windows Setup EXE** from [Releases](https://github.com/User-4945/rclone-mission-control/releases). The published installer is **unsigned**; an optional ZIP is also available.
 3. Close any running Mission Control window and run setup.
 4. Select the existing folder containing `rclone.exe`. Beginning with `v0.1.8-alpha-3`, Mission Control installs independently under `%LOCALAPPDATA%\Programs\Rclone Mission Control` and references Rclone in its existing location.
-5. Inspect the discovered remotes. Choose a free drive letter or **Monitoring only**, opt individual remotes into **Mount at sign-in**, and review the separate **Start Mission Control when I sign in** choice. Saving preferences does not start mounts.
+5. Inspect the discovered remotes. Choose a free drive letter or **Monitoring only**, opt individual remotes into **Mount at sign-in**, and review the separate **Start Mission Control when I sign in** choice.
 6. Launch **Rclone Mission Control** from the Start menu and run a health check.
 
 For ZIP installation, extract the archive and run `MissionControlSetup.bat`.
 
 ### Change mount preferences
 
-The setup window contains per-remote drive-letter and **Mount at sign-in** controls. You can also open a remote from the dashboard and use **Drive mapping and sign-in AutoMount** without rerunning setup. Occupied or duplicate drive letters are rejected. New remotes start unmapped and AutoMount remains disabled unless you explicitly configure it.
+The setup window contains per-remote drive-letter and **Mount at sign-in** controls. The dashboard's **Remote inventory** also lists every remote returned by Rclone with a drive-letter dropdown. New remotes appear automatically as **Monitoring only**. Select the mappings you want, then choose **Save & restart mounts** to atomically update `mounts.json`, synchronize Mission Control's owned Startup Apps entry, stop only previously managed mounts, and verify the restarted mappings. Occupied or duplicate drive letters are rejected. AutoMount remains disabled unless you explicitly configure it.
 
 The normal GUI setup registers Mission Control in the current user's Windows Startup Apps list by default. This is separate from the Start menu shortcut. Dashboard preference saves safely update Mission Control's owned Startup Apps shortcut; an unrelated shortcut with the same name is never overwritten. Uninstall removes only shortcuts that can be verified as belonging to that Mission Control installation.
 
@@ -81,7 +81,7 @@ Use `{ "mounts": [] }` to monitor without mounts. See [mounts.example.json](./mo
 ## Using the dashboard
 
 - **Overview:** Run health checks and review status.
-- **Remotes:** Search configured remotes, inspect details, and safely set a drive letter and per-remote sign-in AutoMount preference.
+- **Remotes:** Search every configured remote, edit drive letters as one validated set, save `mounts.json`, and restart only Mission Control-managed mounts.
 - **Logs:** Investigate warning categories and activity.
 - **Recovery:** Confirm the target before attempting mount or OAuth recovery.
 - **Settings:** Select appearance and review preferences.
@@ -132,7 +132,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\tests\Test-WindowsSet
 
 A passing isolated regression check does not prove an unreleased installer or live cloud-mount behaviour is safe. Test installers on disposable Windows environments, and never run destructive tests against real cloud accounts.
 
-[Roadmap](./docs/roadmap.md) · [v0.1.8-alpha-3 notes](./docs/release-notes-v0.1.8-alpha-3.md) · [Preview notes](./docs/release-notes-v0.1.0-preview.md)
+[Roadmap](./docs/roadmap.md) · [v0.1.9-alpha development notes](./docs/release-notes-v0.1.9-alpha.md) · [v0.1.8-alpha-3 notes](./docs/release-notes-v0.1.8-alpha-3.md)
 
 ## Licence
 

@@ -57,7 +57,65 @@ try {
         Where-Object remote -eq "München").Count -ne 0) {
         throw "Monitoring-only mode should remove the drive mapping."
     }
-    "PASS: legacy opt-out, explicit opt-in, Unicode, safe editing, field preservation, monitoring-only removal and invalid boolean."
+
+    $remotes = @(
+        [pscustomobject]@{Name="Archive"},
+        [pscustomobject]@{Name="München"},
+        [pscustomobject]@{Name="New Remote"}
+    )
+    Write-AtomicJsonFile -Path $file -Value ([ordered]@{
+        schemaVersion = 1
+        documentNote = "preserved"
+        mounts = @(
+            [ordered]@{remote="Archive";drive="Q:";autoMount=$false;custom="preserved"},
+            [ordered]@{remote="München";drive="R:";autoMount=$true},
+            [ordered]@{remote="Temporarily Missing";drive="T:";autoMount=$false;custom="keep absent"}
+        )
+    })
+    $batchInventory = Get-WindowsDriveLetterInventory
+    $batchDrives = @(67..90 | ForEach-Object { "$([char]$_):" } | Where-Object {
+        -not $batchInventory.ContainsKey($_) -and $_ -notin @("Q:", "R:", "T:")
+    })
+    if ($batchDrives.Count -lt 2) { throw "Two disposable drive letters are required for the batch preference test." }
+    $batchResult = Set-MissionControlMountPreferences -ProjectRoot $root -Remotes $remotes -Preferences @(
+        [pscustomobject]@{remoteName="Archive";drive=$batchDrives[0];autoMount=$true},
+        [pscustomobject]@{remoteName="München";drive=$null;autoMount=$false},
+        [pscustomobject]@{remoteName="New Remote";drive=$batchDrives[1];autoMount=$false}
+    )
+    if ($batchResult.MappedCount -ne 2 -or -not $batchResult.AnyAutoMount) {
+        throw "The batch editor returned an incorrect mapping summary."
+    }
+    $batchDocument = Get-Content -LiteralPath $file -Raw -Encoding UTF8 | ConvertFrom-Json
+    $archive = @($batchDocument.mounts | Where-Object remote -ceq "Archive")
+    $newRemote = @($batchDocument.mounts | Where-Object remote -ceq "New Remote")
+    $absent = @($batchDocument.mounts | Where-Object remote -ceq "Temporarily Missing")
+    if ($batchDocument.documentNote -ne "preserved" -or $archive.Count -ne 1 -or
+        $archive[0].drive -ne $batchDrives[0] -or $archive[0].custom -ne "preserved" -or
+        $newRemote.Count -ne 1 -or $newRemote[0].drive -ne $batchDrives[1] -or
+        $absent.Count -ne 1 -or $absent[0].custom -ne "keep absent") {
+        throw "The batch editor did not add the new remote while preserving document and absent-remote fields."
+    }
+    $beforeRejectedBatch = Get-Content -LiteralPath $file -Raw -Encoding UTF8
+    $duplicateRejected = $false
+    try {
+        $null = Set-MissionControlMountPreferences -ProjectRoot $root -Remotes $remotes -Preferences @(
+            [pscustomobject]@{remoteName="Archive";drive=$batchDrives[0];autoMount=$false},
+            [pscustomobject]@{remoteName="München";drive=$batchDrives[0];autoMount=$false},
+            [pscustomobject]@{remoteName="New Remote";drive=$null;autoMount=$false}
+        )
+    } catch { $duplicateRejected = $_.Exception.Message -like "*assigned more than once*" }
+    if (-not $duplicateRejected -or (Get-Content -LiteralPath $file -Raw -Encoding UTF8) -cne $beforeRejectedBatch) {
+        throw "A duplicate batch drive assignment was not rejected atomically."
+    }
+    $incompleteRejected = $false
+    try {
+        $null = Set-MissionControlMountPreferences -ProjectRoot $root -Remotes $remotes -Preferences @(
+            [pscustomobject]@{remoteName="Archive";drive=$null;autoMount=$false}
+        )
+    } catch { $incompleteRejected = $_.Exception.Message -like "*every remote*" }
+    if (-not $incompleteRejected) { throw "An incomplete current-inventory batch was accepted." }
+
+    "PASS: legacy opt-out, explicit opt-in, Unicode, single and batch editing, new-remote persistence, atomic validation and absent-remote field preservation."
 } finally {
     if (Test-Path -LiteralPath $file) { [IO.File]::Delete($file) }
     [IO.Directory]::Delete($root)

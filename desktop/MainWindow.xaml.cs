@@ -47,6 +47,7 @@ public partial class MainWindow : Window
             };
         }
         ApplySystemTheme();
+        SourceInitialized += (_, _) => NativeWindowStyle.Apply(this, !IsCurrentThemeLight(), SystemParameters.HighContrast);
         SystemEvents.UserPreferenceChanged += SystemEvents_UserPreferenceChanged;
         Loaded += (_, _) => OverviewNavigation.Focus();
     }
@@ -95,6 +96,14 @@ public partial class MainWindow : Window
             resources["Accent"] = SystemColors.HighlightBrush;
             resources["NavigationHover"] = SystemColors.ControlBrush;
             resources["NavigationSelected"] = SystemColors.WindowBrush;
+            resources["SurfaceElevated"] = SystemColors.WindowBrush;
+            resources["ControlFill"] = SystemColors.ControlBrush;
+            resources["ControlHover"] = SystemColors.HighlightBrush;
+            resources["ControlPressed"] = SystemColors.HighlightBrush;
+            resources["AccentForeground"] = SystemColors.HighlightTextBrush;
+            resources["Success"] = SystemColors.WindowTextBrush;
+            resources["Danger"] = SystemColors.WindowTextBrush;
+            NativeWindowStyle.Apply(this, false, true);
             return;
         }
 
@@ -108,6 +117,20 @@ public partial class MainWindow : Window
         resources["Accent"] = CreateBrush(light ? "#0067C0" : "#63B8F2");
         resources["NavigationHover"] = CreateBrush(light ? "#DDE6F1" : "#21334D");
         resources["NavigationSelected"] = CreateBrush(light ? "#D6E8FA" : "#1C3954");
+        resources["SurfaceElevated"] = CreateBrush(light ? "#FFFFFF" : "#1D2B42");
+        resources["ControlFill"] = CreateBrush(light ? "#F8FAFD" : "#1A2940");
+        resources["ControlHover"] = CreateBrush(light ? "#E8F0FA" : "#263A56");
+        resources["ControlPressed"] = CreateBrush(light ? "#DCE7F4" : "#304866");
+        resources["AccentForeground"] = CreateBrush(light ? "#FFFFFF" : "#07131F");
+        resources["Success"] = CreateBrush(light ? "#087A4E" : "#54D89A");
+        resources["Danger"] = CreateBrush(light ? "#B42331" : "#FF8A96");
+        NativeWindowStyle.Apply(this, !light, false);
+    }
+
+    private bool IsCurrentThemeLight()
+    {
+        var appearance = (AppearanceSelector.SelectedItem as ComboBoxItem)?.Content as string;
+        return appearance == "Light" || (appearance != "Dark" && IsWindowsLightTheme());
     }
 
     private void AppearanceSelector_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -305,7 +328,7 @@ public partial class MainWindow : Window
     private void Window_SizeChanged(object sender, SizeChangedEventArgs e)
     {
         var compact = e.NewSize.Width < 850;
-        NavigationColumn.Width = new GridLength(compact ? 62 : 224);
+        NavigationColumn.Width = new GridLength(compact ? 66 : 240);
         BrandLabel.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
         OverviewLabel.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
         RemotesLabel.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;

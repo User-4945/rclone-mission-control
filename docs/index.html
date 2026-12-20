@@ -11,19 +11,21 @@ content="Rclone Mission Control is an open-source Windows desktop dashboard for 
 
 <meta name="theme-color" content="#101827">
 
-<link rel="icon" href="../favicon.svg">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 
 <style>
 :root {
-    --bg: #f3f6fb;
-    --surface: rgba(255,255,255,.78);
+    --bg: #f5f7fb;
+    --surface: rgba(255,255,255,.88);
     --surface-solid: #ffffff;
     --text: #162138;
     --muted: #5d6b81;
     --primary: #0866d8;
     --primary-hover: #0054ba;
-    --border: rgba(100,120,160,.18);
-    --shadow: 0 15px 45px rgba(27,49,85,.08);
+    --border: rgba(75,96,132,.18);
+    --shadow: 0 18px 55px rgba(27,49,85,.1);
+    --success: #087a4e;
+    --warning: #a35a00;
 }
 
 [data-theme="dark"] {
@@ -36,6 +38,8 @@ content="Rclone Mission Control is an open-source Windows desktop dashboard for 
     --primary-hover: #9bc7ff;
     --border: rgba(180,200,240,.13);
     --shadow: 0 15px 45px rgba(0,0,0,.22);
+    --success: #54d89a;
+    --warning: #ffc46b;
 }
 
 * {
@@ -48,6 +52,7 @@ html {
 
 body {
     margin: 0;
+    min-height: 100vh;
     font-family: "Segoe UI", Arial, sans-serif;
     background:
         radial-gradient(
@@ -98,7 +103,7 @@ nav {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    min-height: 75px;
+    min-height: 68px;
     gap: 20px;
 }
 
@@ -137,14 +142,40 @@ nav {
     border: 1px solid var(--border);
     background: var(--surface-solid);
     color: var(--text);
-    border-radius: 12px;
-    padding: 10px 14px;
+    min-width: 74px;
+    border-radius: 10px;
+    padding: 9px 13px;
+    font-weight: 600;
 }
 
 .hero {
-    text-align: center;
-    padding: 105px 0 75px;
+    padding: 92px 0 82px;
 }
+
+.hero-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(360px, .95fr);
+    align-items: center;
+    gap: clamp(42px, 7vw, 90px);
+}
+.hero-copy { max-width: 690px; }
+.hero-preview { overflow: hidden; border: 1px solid var(--border); border-radius: 20px; background: var(--surface-solid); box-shadow: var(--shadow); }
+.preview-titlebar { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px; border-bottom: 1px solid var(--border); color: var(--muted); font-size: 13px; }
+.preview-brand { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 700; }
+.preview-brand img { width: 28px; height: 28px; }
+.preview-live { display: flex; align-items: center; gap: 7px; }
+.preview-live::before { width: 8px; height: 8px; border-radius: 50%; background: var(--success); content: ""; }
+.preview-body { padding: 22px; }
+.preview-kicker { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.preview-body h2 { margin: 7px 0 20px; font-size: 25px; }
+.signal-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.signal { padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); }
+.signal strong { display: block; font-size: 21px; }
+.signal span { color: var(--muted); font-size: 12px; }
+.remote-signal { display: grid; grid-template-columns: auto 1fr auto; gap: 11px; align-items: center; margin-top: 12px; padding: 13px 14px; border: 1px solid var(--border); border-radius: 12px; }
+.remote-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--success); }
+.remote-signal small { color: var(--muted); }
+.remote-signal b { color: var(--success); font-size: 12px; }
 
 .badge {
     display: inline-block;
@@ -154,11 +185,11 @@ nav {
     color: var(--primary);
     font-weight: 600;
     font-size: 13px;
-    margin-bottom: 25px;
+    margin-bottom: 22px;
 }
 
 h1 {
-    font-size: clamp(38px, 6vw, 70px);
+    font-size: clamp(42px, 5.5vw, 68px);
     line-height: 1.12;
     letter-spacing: -2px;
     margin: 0;
@@ -178,7 +209,7 @@ h1 {
 
 .subtitle {
     max-width: 740px;
-    margin: 26px auto;
+    margin: 25px 0;
     color: var(--muted);
     font-size: 19px;
     line-height: 1.8;
@@ -191,6 +222,9 @@ h1 {
     flex-wrap: wrap;
     margin-top: 35px;
 }
+
+.hero .buttons { justify-content: flex-start; }
+.hero .status { margin-top: 18px; }
 
 .btn {
     display: inline-flex;
@@ -250,7 +284,7 @@ section {
 .card {
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 22px;
+    border-radius: 18px;
     box-shadow: var(--shadow);
 }
 
@@ -283,8 +317,17 @@ section {
 }
 
 .feature-icon {
-    font-size: 32px;
-    margin-bottom: 15px;
+    display: grid;
+    width: 42px;
+    height: 42px;
+    place-items: center;
+    margin-bottom: 17px;
+    border-radius: 11px;
+    background: rgba(8,102,216,.11);
+    color: var(--primary);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: .08em;
 }
 
 .feature h3 {
@@ -313,7 +356,7 @@ section {
 .release-label {
     display: inline-block;
     background: rgba(16,185,129,.12);
-    color: #07976b;
+    color: var(--success);
     padding: 8px 15px;
     border-radius: 30px;
     font-size: 13px;
@@ -381,6 +424,9 @@ footer a {
     .hero {
         padding: 75px 0 45px;
     }
+
+    .hero-layout { grid-template-columns: 1fr; }
+    .hero-copy { max-width: none; }
 }
 
 @media(max-width: 550px) {
@@ -395,6 +441,8 @@ footer a {
     .subtitle {
         font-size: 16px;
     }
+
+    .signal-grid { grid-template-columns: 1fr; }
 
     section {
         padding: 50px 0;
@@ -437,7 +485,7 @@ footer a {
                     id="themeToggle"
                     type="button"
                     aria-label="Switch colour theme">
-                ☀️
+                Light
             </button>
         </div>
 
@@ -447,42 +495,36 @@ footer a {
 <main>
 
 <section class="hero" id="home">
-    <div class="container">
-
-        <div class="badge">
-            ✨ Open-source Windows application
+    <div class="container hero-layout">
+        <div class="hero-copy">
+            <div class="badge">Open-source Windows operations console</div>
+            <h1>Your cloud storage.<br><span class="gradient">Under control.</span></h1>
+            <p class="subtitle">
+                Monitor every Rclone remote, investigate failures, manage drive mappings and launch verified recovery workflows from one focused desktop app.
+            </p>
+            <div class="buttons">
+                <a class="btn btn-primary" href="https://github.com/User-4945/rclone-mission-control/releases/latest">Download for Windows</a>
+                <a class="btn btn-secondary" href="https://github.com/User-4945/rclone-mission-control">View source on GitHub</a>
+            </div>
+            <p class="status">Windows 10/11 · Existing Rclone installation required · MIT licensed</p>
         </div>
-
-        <h1>
-            Your cloud storage.<br>
-            <span class="gradient">Under control.</span>
-        </h1>
-
-        <p class="subtitle">
-            Meet Rclone Mission Control, a Windows desktop
-            dashboard for monitoring cloud remotes,
-            investigating problems and managing
-            your Rclone environment.
-        </p>
-
-        <div class="buttons">
-
-            <a class="btn btn-primary"
-               href="https://github.com/User-4945/rclone-mission-control/releases/latest">
-                ⬇ Download for Windows
-            </a>
-
-            <a class="btn btn-secondary"
-               href="https://github.com/User-4945/rclone-mission-control">
-                ⭐ View on GitHub
-            </a>
-
+        <div class="hero-preview" aria-label="Sample Mission Control health overview">
+            <div class="preview-titlebar">
+                <div class="preview-brand"><img src="favicon.svg" alt="">Mission Control</div>
+                <div class="preview-live">Sample environment</div>
+            </div>
+            <div class="preview-body">
+                <span class="preview-kicker">Cloud operations</span>
+                <h2>All monitored systems operational</h2>
+                <div class="signal-grid">
+                    <div class="signal"><strong>8</strong><span>Healthy remotes</span></div>
+                    <div class="signal"><strong>0</strong><span>Active issues</span></div>
+                    <div class="signal"><strong>100%</strong><span>Health score</span></div>
+                </div>
+                <div class="remote-signal"><span class="remote-dot"></span><span>Archive Europe<br><small>Drive R: · checked just now</small></span><b>Healthy</b></div>
+                <div class="remote-signal"><span class="remote-dot"></span><span>Team Backup<br><small>Monitoring only · checked just now</small></span><b>Healthy</b></div>
+            </div>
         </div>
-
-        <p class="status">
-            Windows 10/11 · Requires Rclone · MIT licensed
-        </p>
-
     </div>
 </section>
 
@@ -526,7 +568,7 @@ footer a {
         <div class="grid">
 
             <article class="card feature">
-                <div class="feature-icon">☁️</div>
+                <div class="feature-icon" aria-hidden="true">RD</div>
                 <h3>Remote Discovery</h3>
                 <p>
                     Discover configured Rclone remotes
@@ -535,7 +577,7 @@ footer a {
             </article>
 
             <article class="card feature">
-                <div class="feature-icon">💚</div>
+                <div class="feature-icon" aria-hidden="true">HM</div>
                 <h3>Health Monitoring</h3>
                 <p>
                     Review remote accessibility,
@@ -544,7 +586,7 @@ footer a {
             </article>
 
             <article class="card feature">
-                <div class="feature-icon">📊</div>
+                <div class="feature-icon" aria-hidden="true">MI</div>
                 <h3>Mission Insights</h3>
                 <p>
                     Understand recent failures,
@@ -553,7 +595,7 @@ footer a {
             </article>
 
             <article class="card feature">
-                <div class="feature-icon">📋</div>
+                <div class="feature-icon" aria-hidden="true">LA</div>
                 <h3>Log Analysis</h3>
                 <p>
                     Investigate diagnostic messages
@@ -562,7 +604,7 @@ footer a {
             </article>
 
             <article class="card feature">
-                <div class="feature-icon">🔐</div>
+                <div class="feature-icon" aria-hidden="true">OR</div>
                 <h3>OAuth Recovery</h3>
                 <p>
                     Access operator-controlled workflows
@@ -571,7 +613,7 @@ footer a {
             </article>
 
             <article class="card feature">
-                <div class="feature-icon">🖥️</div>
+                <div class="feature-icon" aria-hidden="true">WD</div>
                 <h3>Windows Desktop</h3>
                 <p>
                     Enjoy a native desktop window
@@ -597,7 +639,7 @@ footer a {
         <div class="card download-panel">
 
             <span class="release-label">
-                Latest published stable: v0.1.0
+                Latest published stable: v0.1.2
             </span>
 
             <h2>Download Mission Control</h2>
@@ -612,12 +654,12 @@ footer a {
 
                 <a class="btn btn-primary"
                    href="https://github.com/User-4945/rclone-mission-control/releases/latest">
-                    ⬇ Get Stable Release
+                    Get stable release
                 </a>
 
                 <a class="btn btn-secondary"
                    href="https://github.com/User-4945/rclone-mission-control/releases">
-                    🧪 All Releases
+                    View all releases
                 </a>
 
             </div>
@@ -645,7 +687,7 @@ footer a {
         <div class="roadmap">
 
             <article class="card roadmap-item">
-                <h3>✅ Operation Deep Scan</h3>
+                <h3>Released · Operation Deep Scan</h3>
                 <p>
                     Published development preview
                     focused on richer health insights,
@@ -654,22 +696,20 @@ footer a {
             </article>
 
             <article class="card roadmap-item">
-                <h3>🚧 Operation AutoMount</h3>
+                <h3>Validated preview · Operation AutoMount</h3>
                 <p>
-                    v0.1.8-alpha-3 is in development.
-                    Planned improvements include dynamic
-                    mount preferences, startup integration,
-                    drive-letter controls and standalone
-                    Windows installation.
+                    v0.1.8-alpha-3 delivers independent installation,
+                    dynamic remote discovery, drive-letter controls and
+                    opt-in Windows sign-in AutoMount.
                 </p>
             </article>
 
             <article class="card roadmap-item">
-                <h3>🔮 Future Development</h3>
+                <h3>In development · v0.1.9-alpha</h3>
                 <p>
-                    Reliability improvements,
-                    installer refinements and
-                    additional diagnostic capabilities.
+                    Fluent desktop controls, all-remotes mapping edits,
+                    verified in-app installer execution and a clearer
+                    operator workflow. This build is not yet published.
                 </p>
             </article>
 
@@ -754,8 +794,11 @@ footer a {
         "(prefers-color-scheme: dark)"
     );
 
-    let theme = media.matches ? "dark" : "light";
-    let manuallySelected = false;
+    const savedTheme = localStorage.getItem("mission-control-theme");
+    let theme = savedTheme === "dark" || savedTheme === "light"
+        ? savedTheme
+        : media.matches ? "dark" : "light";
+    let manuallySelected = savedTheme !== null;
 
     function applyTheme(value) {
         theme = value;
@@ -765,8 +808,7 @@ footer a {
             theme
         );
 
-        button.textContent =
-            theme === "dark" ? "☀️" : "🌙";
+        button.textContent = theme === "dark" ? "Light" : "Dark";
 
         button.setAttribute(
             "aria-label",
@@ -778,10 +820,9 @@ footer a {
 
     button.addEventListener("click", function () {
         manuallySelected = true;
-
-        applyTheme(
-            theme === "dark" ? "light" : "dark"
-        );
+        const nextTheme = theme === "dark" ? "light" : "dark";
+        localStorage.setItem("mission-control-theme", nextTheme);
+        applyTheme(nextTheme);
     });
 
     media.addEventListener("change", function (event) {

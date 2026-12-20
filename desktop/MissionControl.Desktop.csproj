@@ -12,7 +12,7 @@
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <ApplicationIcon>..\mission-control.ico</ApplicationIcon>
     <AssemblyName>MissionControl.Desktop</AssemblyName>
-    <Version>0.1.8-alpha-3</Version>
+    <Version>0.1.9-alpha</Version>
     <DebugType>none</DebugType>
     <DebugSymbols>false</DebugSymbols>
   </PropertyGroup>

@@ -853,7 +853,14 @@ function Update-RemoteGridChoices {
 
 function Read-SelectedRootMappings {
     $script:SavedMappings.Clear()
-    $configuration = Read-MissionControlMountConfiguration -InstallPath $script:CurrentInstallPath
+    $configurationRoot = if ($ApplicationDirectory -and
+        (Test-Path -LiteralPath (Join-Path $ApplicationDirectory "mounts.json") -PathType Leaf)) {
+        [System.IO.Path]::GetFullPath($ApplicationDirectory)
+    }
+    else {
+        $script:CurrentInstallPath
+    }
+    $configuration = Read-MissionControlMountConfiguration -InstallPath $configurationRoot
     foreach ($mapping in $configuration.Mappings) {
         $name = [string](Get-ObjectPropertyValue -InputObject $mapping -Name "remote")
         $drive = ([string](Get-ObjectPropertyValue -InputObject $mapping -Name "drive")).Trim()

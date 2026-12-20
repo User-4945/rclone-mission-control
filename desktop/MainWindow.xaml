@@ -19,12 +19,19 @@
         SizeChanged="Window_SizeChanged"
         PreviewKeyDown="Window_PreviewKeyDown">
     <Window.Resources>
+        <Style x:Key="FluentCardStyle" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource SurfaceBackground}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource SurfaceBorder}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="Padding" Value="20"/>
+        </Style>
         <Style x:Key="NavigationItemStyle" TargetType="RadioButton">
             <Setter Property="Foreground" Value="{DynamicResource TextSecondary}"/>
             <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Margin" Value="8,3"/>
-            <Setter Property="Padding" Value="12,10"/>
-            <Setter Property="MinHeight" Value="42"/>
+            <Setter Property="Margin" Value="10,3"/>
+            <Setter Property="Padding" Value="13,11"/>
+            <Setter Property="MinHeight" Value="44"/>
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="ToolTipService.ShowOnDisabled" Value="True"/>
@@ -33,8 +40,8 @@
                     <ControlTemplate TargetType="RadioButton">
                         <Border x:Name="Chrome"
                                 Background="{TemplateBinding Background}"
-                                CornerRadius="7"
-                                BorderThickness="3,0,0,0"
+                                CornerRadius="10"
+                                BorderThickness="1"
                                 BorderBrush="Transparent"
                                 Padding="{TemplateBinding Padding}">
                             <ContentPresenter VerticalAlignment="Center"
@@ -43,10 +50,11 @@
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource NavigationHover}"/>
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource SurfaceBorder}"/>
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
                                 <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource NavigationSelected}"/>
-                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource SurfaceBorder}"/>
                                 <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
@@ -60,11 +68,11 @@
         </Style>
         <Style x:Key="ShellButtonStyle" TargetType="Button">
             <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
-            <Setter Property="Background" Value="{DynamicResource SurfaceBackground}"/>
+            <Setter Property="Background" Value="{DynamicResource ControlFill}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource SurfaceBorder}"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Padding" Value="12,8"/>
-            <Setter Property="MinHeight" Value="38"/>
+            <Setter Property="Padding" Value="14,9"/>
+            <Setter Property="MinHeight" Value="40"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
@@ -73,13 +81,17 @@
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="6">
+                                CornerRadius="9">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
                                               Margin="{TemplateBinding Padding}"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource ControlHover}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource ControlPressed}"/>
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
                                 <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Accent}"/>
@@ -93,12 +105,157 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <Style x:Key="PrimaryButtonStyle" TargetType="Button" BasedOn="{StaticResource ShellButtonStyle}">
+            <Setter Property="Background" Value="{DynamicResource Accent}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Accent}"/>
+            <Setter Property="Foreground" Value="{DynamicResource AccentForeground}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style TargetType="ComboBoxItem">
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Padding" Value="11,8"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBoxItem">
+                        <Border x:Name="ItemChrome" Background="{TemplateBinding Background}" CornerRadius="7"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="ItemChrome" Property="Background" Value="{DynamicResource ControlHover}"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="ItemChrome" Property="Background" Value="{DynamicResource NavigationSelected}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="ComboBox">
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+            <Setter Property="Background" Value="{DynamicResource ControlFill}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource SurfaceBorder}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="11,8"/>
+            <Setter Property="MinHeight" Value="40"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <Border x:Name="ComboChrome" Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="9"/>
+                            <Grid Margin="{TemplateBinding Padding}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="18"/>
+                                </Grid.ColumnDefinitions>
+                                <ContentPresenter VerticalAlignment="Center" Content="{TemplateBinding SelectionBoxItem}"
+                                                  ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"/>
+                                <Path Grid.Column="1" Width="8" Height="5" HorizontalAlignment="Center"
+                                      VerticalAlignment="Center" Stroke="{DynamicResource TextSecondary}"
+                                      StrokeThickness="1.6" Data="M 0 0 L 4 4 L 8 0"/>
+                            </Grid>
+                            <ToggleButton Background="Transparent" BorderThickness="0" Focusable="False"
+                                          IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton"><Border Background="Transparent"/></ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom"
+                                   AllowsTransparency="True" Focusable="False" PopupAnimation="Fade">
+                                <Border Margin="0,6,0,0" Padding="5" MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
+                                        MaxHeight="320" Background="{DynamicResource SurfaceElevated}"
+                                        BorderBrush="{DynamicResource SurfaceBorder}" BorderThickness="1" CornerRadius="10">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto"><ItemsPresenter/></ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ComboChrome" Property="Background" Value="{DynamicResource ControlHover}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                <Setter TargetName="ComboChrome" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                                <Setter TargetName="ComboChrome" Property="BorderThickness" Value="2"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.55"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="CheckBox">
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <StackPanel Orientation="Horizontal">
+                            <Border x:Name="CheckChrome" Width="20" Height="20" CornerRadius="5"
+                                    Background="{DynamicResource ControlFill}" BorderBrush="{DynamicResource SurfaceBorder}"
+                                    BorderThickness="1" VerticalAlignment="Center">
+                                <Path x:Name="CheckGlyph" Visibility="Collapsed" Stroke="{DynamicResource AccentForeground}"
+                                      StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                      Data="M 4 10 L 8 14 L 16 5"/>
+                            </Border>
+                            <ContentPresenter Margin="9,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="CheckChrome" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="CheckChrome" Property="Background" Value="{DynamicResource Accent}"/>
+                                <Setter TargetName="CheckChrome" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                                <Setter TargetName="CheckGlyph" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.55"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="ProgressBar">
+            <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+            <Setter Property="Background" Value="{DynamicResource ControlFill}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ProgressBar">
+                        <Grid MinHeight="6" ClipToBounds="True">
+                            <Border x:Name="PART_Track" Background="{TemplateBinding Background}" CornerRadius="3"/>
+                            <Border x:Name="PART_Indicator" Background="{TemplateBinding Foreground}" CornerRadius="3" HorizontalAlignment="Left"/>
+                            <Border x:Name="IndeterminateIndicator" Width="120" Visibility="Collapsed"
+                                    Background="{TemplateBinding Foreground}" CornerRadius="3" HorizontalAlignment="Left">
+                                <Border.RenderTransform><TranslateTransform x:Name="IndeterminateSlide" X="-120"/></Border.RenderTransform>
+                            </Border>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsIndeterminate" Value="True">
+                                <Setter TargetName="PART_Indicator" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="IndeterminateIndicator" Property="Visibility" Value="Visible"/>
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard RepeatBehavior="Forever">
+                                            <DoubleAnimation Storyboard.TargetName="IndeterminateSlide" Storyboard.TargetProperty="X"
+                                                             From="-120" To="620" Duration="0:0:1.5"/>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
 
     <Grid x:Name="RootGrid">
         <Grid x:Name="ShellGrid">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition x:Name="NavigationColumn" Width="224"/>
+                <ColumnDefinition x:Name="NavigationColumn" Width="240"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
@@ -112,9 +269,9 @@
                         <RowDefinition Height="*"/>
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
-                    <StackPanel Orientation="Horizontal" Margin="16,20,12,22">
-                        <Image Width="32" Height="32" Source="pack://application:,,,/MissionControl.Desktop;component/mission-control.ico"/>
-                        <TextBlock x:Name="BrandLabel" Text="Mission Control" FontSize="15" FontWeight="SemiBold"
+                    <StackPanel Orientation="Horizontal" Margin="20,22,14,24">
+                        <Image Width="34" Height="34" Source="pack://application:,,,/MissionControl.Desktop;component/mission-control.ico"/>
+                        <TextBlock x:Name="BrandLabel" Text="Mission Control" FontSize="16" FontWeight="SemiBold"
                                    VerticalAlignment="Center" Margin="10,0,0,0"/>
                     </StackPanel>
 
@@ -123,7 +280,7 @@
                                      Tag="Overview" Style="{StaticResource NavigationItemStyle}"
                                      AutomationProperties.Name="Overview" ToolTip="Overview" Checked="Navigation_Checked">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="◉" Width="24" FontSize="16" VerticalAlignment="Center"/>
+                                <TextBlock Text="&#xE80F;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Width="26" FontSize="16" VerticalAlignment="Center"/>
                                 <TextBlock x:Name="OverviewLabel" Text="Overview" VerticalAlignment="Center"/>
                             </StackPanel>
                         </RadioButton>
@@ -131,7 +288,7 @@
                                      Style="{StaticResource NavigationItemStyle}"
                                      AutomationProperties.Name="Remotes" ToolTip="Remotes" Checked="Navigation_Checked">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="▤" Width="24" FontSize="16" VerticalAlignment="Center"/>
+                                <TextBlock Text="&#xE753;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Width="26" FontSize="16" VerticalAlignment="Center"/>
                                 <TextBlock x:Name="RemotesLabel" Text="Remotes" VerticalAlignment="Center"/>
                             </StackPanel>
                         </RadioButton>
@@ -139,7 +296,7 @@
                                      Style="{StaticResource NavigationItemStyle}"
                                      AutomationProperties.Name="Logs" ToolTip="Logs" Checked="Navigation_Checked">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="≡" Width="24" FontSize="18" VerticalAlignment="Center"/>
+                                <TextBlock Text="&#xE9D2;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Width="26" FontSize="16" VerticalAlignment="Center"/>
                                 <TextBlock x:Name="LogsLabel" Text="Logs" VerticalAlignment="Center"/>
                             </StackPanel>
                         </RadioButton>
@@ -147,7 +304,7 @@
                                      Style="{StaticResource NavigationItemStyle}"
                                      AutomationProperties.Name="Recovery" ToolTip="Recovery" Checked="Navigation_Checked">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="↻" Width="24" FontSize="18" VerticalAlignment="Center"/>
+                                <TextBlock Text="&#xE90F;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Width="26" FontSize="16" VerticalAlignment="Center"/>
                                 <TextBlock x:Name="RecoveryLabel" Text="Recovery" VerticalAlignment="Center"/>
                             </StackPanel>
                         </RadioButton>
@@ -155,7 +312,7 @@
                                      Style="{StaticResource NavigationItemStyle}"
                                      AutomationProperties.Name="About" ToolTip="About" Checked="Navigation_Checked">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="ⓘ" Width="24" FontSize="16" VerticalAlignment="Center"/>
+                                <TextBlock Text="&#xE946;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Width="26" FontSize="16" VerticalAlignment="Center"/>
                                 <TextBlock x:Name="AboutLabel" Text="About" VerticalAlignment="Center"/>
                             </StackPanel>
                         </RadioButton>
@@ -165,7 +322,7 @@
                                  Style="{StaticResource NavigationItemStyle}" Margin="8,8,8,16"
                                  AutomationProperties.Name="Settings" ToolTip="Settings" Checked="Navigation_Checked">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="⚙" Width="24" FontSize="16" VerticalAlignment="Center"/>
+                            <TextBlock Text="&#xE713;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Width="26" FontSize="16" VerticalAlignment="Center"/>
                             <TextBlock x:Name="SettingsLabel" Text="Settings" VerticalAlignment="Center"/>
                         </StackPanel>
                     </RadioButton>
@@ -177,12 +334,12 @@
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
-                <Border Grid.Row="0" Padding="24,16" Background="{DynamicResource WindowBackground}"
+                <Border Grid.Row="0" Padding="28,18" Background="{DynamicResource WindowBackground}"
                         BorderBrush="{DynamicResource SurfaceBorder}" BorderThickness="0,0,0,1">
                     <DockPanel LastChildFill="True">
-                        <Button x:Name="UpdateNotice" DockPanel.Dock="Right" Visibility="Collapsed" Margin="8,0"
-                                Style="{StaticResource ShellButtonStyle}" Content="Update available" Click="UpdateNotice_Click"/>
-                        <Border DockPanel.Dock="Right" VerticalAlignment="Center" Padding="12,7" CornerRadius="8"
+                        <Button x:Name="UpdateNotice" DockPanel.Dock="Right" Visibility="Collapsed" Margin="10,0"
+                                Style="{StaticResource PrimaryButtonStyle}" Content="Update available" Click="UpdateNotice_Click"/>
+                        <Border DockPanel.Dock="Right" VerticalAlignment="Center" Padding="13,8" CornerRadius="10"
                                 Background="{DynamicResource SurfaceBackground}"
                                 BorderBrush="{DynamicResource SurfaceBorder}" BorderThickness="1">
                             <StackPanel Orientation="Horizontal">
@@ -192,7 +349,7 @@
                             </StackPanel>
                         </Border>
                         <StackPanel>
-                            <TextBlock x:Name="PageTitle" Text="Overview" FontSize="20" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="PageTitle" Text="Overview" FontSize="22" FontWeight="SemiBold"/>
                             <TextBlock x:Name="PageSubtitle" Text="Cloud operations and health" Margin="0,3,0,0"
                                        Foreground="{DynamicResource TextSecondary}" FontSize="12"/>
                         </StackPanel>
@@ -202,22 +359,28 @@
                 <Grid Grid.Row="1" Margin="0">
                     <wv2:WebView2 x:Name="DashboardView" Visibility="Visible"/>
                     <Grid x:Name="SettingsPanel" Visibility="Collapsed" Background="{DynamicResource WindowBackground}">
-                        <StackPanel MaxWidth="720" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="32">
+                        <StackPanel MaxWidth="820" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="36">
                             <TextBlock Text="Settings" FontSize="26" FontWeight="SemiBold" Margin="0,0,0,8"/>
                             <TextBlock Text="Choose your appearance. Mission Control keeps its API on this computer only."
                                        Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,0,0,22"/>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,0,18">
-                                <TextBlock Text="Appearance" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                                <ComboBox x:Name="AppearanceSelector" MinWidth="140"
-                                          AutomationProperties.Name="Appearance"
-                                          SelectionChanged="AppearanceSelector_SelectionChanged">
-                                    <ComboBoxItem Content="System"/>
-                                    <ComboBoxItem Content="Light"/>
-                                    <ComboBoxItem Content="Dark"/>
-                                </ComboBox>
-                            </StackPanel>
-                            <Border Background="{DynamicResource SurfaceBackground}" BorderBrush="{DynamicResource SurfaceBorder}"
-                                    BorderThickness="1" CornerRadius="8" Padding="18" Margin="0,0,0,14">
+                            <Border Style="{StaticResource FluentCardStyle}" Margin="0,0,0,14">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="Appearance" FontWeight="SemiBold" FontSize="15"/>
+                                        <TextBlock Text="Follow Windows or choose a fixed light or dark theme."
+                                                   Foreground="{DynamicResource TextSecondary}" Margin="0,5,18,0"/>
+                                    </StackPanel>
+                                    <ComboBox x:Name="AppearanceSelector" Grid.Column="1" MinWidth="150" VerticalAlignment="Center"
+                                              AutomationProperties.Name="Appearance"
+                                              SelectionChanged="AppearanceSelector_SelectionChanged">
+                                        <ComboBoxItem Content="System"/>
+                                        <ComboBoxItem Content="Light"/>
+                                        <ComboBoxItem Content="Dark"/>
+                                    </ComboBox>
+                                </Grid>
+                            </Border>
+                            <Border Style="{StaticResource FluentCardStyle}" Margin="0,0,0,14">
                                 <StackPanel>
                                     <TextBlock Text="Local service" FontWeight="SemiBold" FontSize="15"/>
                                     <TextBlock x:Name="LocalServiceUrl" Margin="0,8,0,2"/>
@@ -242,7 +405,7 @@
                     </Grid>
                     <ScrollViewer x:Name="AboutPanel" Visibility="Collapsed" VerticalScrollBarVisibility="Auto"
                                   Background="{DynamicResource WindowBackground}">
-                        <StackPanel MaxWidth="720" HorizontalAlignment="Left" Margin="32">
+                        <StackPanel MaxWidth="820" HorizontalAlignment="Left" Margin="36">
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
                                 <Image Width="40" Height="40"
                                        Source="pack://application:,,,/MissionControl.Desktop;component/mission-control.ico"/>
@@ -261,39 +424,44 @@
                                            Foreground="{DynamicResource Accent}"
                                            RequestNavigate="DiagnosticsLink_RequestNavigate">View contributors on GitHub</Hyperlink>
                             </TextBlock>
-                            <TextBlock Text="Updates" FontSize="16" FontWeight="SemiBold"/>
-                            <Label Content="_Release channel" Target="{Binding ElementName=ChannelSelector}" Foreground="{DynamicResource TextPrimary}"/>
-                            <ComboBox x:Name="ChannelSelector" Width="180" HorizontalAlignment="Left"
-                                      AutomationProperties.Name="Release channel" SelectionChanged="UpdatePreference_Changed">
-                                <ComboBoxItem Content="Stable"/><ComboBoxItem Content="Beta"/><ComboBoxItem Content="Alpha"/>
-                            </ComboBox>
-                            <CheckBox x:Name="StartupChecks" Content="Check on startup" Foreground="{DynamicResource TextPrimary}"
-                                      Margin="0,10" Checked="UpdatePreference_Changed" Unchecked="UpdatePreference_Changed"/>
-                            <WrapPanel>
-                                <Button x:Name="CheckUpdatesButton" Content="Check for updates"
-                                        Style="{StaticResource ShellButtonStyle}" Margin="0,0,8,8" Click="CheckUpdates_Click"/>
-                                <Button x:Name="DownloadUpdateButton" Content="Download and install" Visibility="Collapsed"
-                                        Style="{StaticResource ShellButtonStyle}" Margin="0,0,8,8" Click="DownloadUpdate_Click"/>
-                                <Button x:Name="LaterButton" Content="Remind tomorrow" Visibility="Collapsed"
-                                        Style="{StaticResource ShellButtonStyle}" Margin="0,0,8,8" Click="Later_Click"/>
-                                <Button x:Name="SkipButton" Content="Skip version" Visibility="Collapsed"
-                                        Style="{StaticResource ShellButtonStyle}" Margin="0,0,8,8" Click="Skip_Click"/>
-                            </WrapPanel>
-                            <ProgressBar x:Name="TransferBar" AutomationProperties.Name="Installer download" Height="6" Visibility="Collapsed"/>
-                            <TextBlock x:Name="TransferDetail" Margin="0,4" TextWrapping="Wrap"/>
-                            <TextBlock x:Name="UpdateStatus" Text="Updates have not been checked."
-                                       TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}"
-                                       AutomationProperties.LiveSetting="Polite"/>
-                            <TextBlock x:Name="ReleaseNotes" Margin="0,12,0,0" TextWrapping="Wrap"/>
+                            <Border Style="{StaticResource FluentCardStyle}">
+                                <StackPanel>
+                                    <TextBlock Text="Updates" FontSize="17" FontWeight="SemiBold"/>
+                                    <TextBlock Text="Choose a channel. Installers are downloaded from the official GitHub release and must pass size and SHA-256 verification."
+                                               Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,5,0,16"/>
+                                    <Label Content="_Release channel" Target="{Binding ElementName=ChannelSelector}" Foreground="{DynamicResource TextPrimary}" Padding="0,0,0,5"/>
+                                    <ComboBox x:Name="ChannelSelector" Width="190" HorizontalAlignment="Left"
+                                              AutomationProperties.Name="Release channel" SelectionChanged="UpdatePreference_Changed">
+                                        <ComboBoxItem Content="Stable"/><ComboBoxItem Content="Beta"/><ComboBoxItem Content="Alpha"/>
+                                    </ComboBox>
+                                    <CheckBox x:Name="StartupChecks" Content="Check for updates when Mission Control starts"
+                                              Margin="0,14" Checked="UpdatePreference_Changed" Unchecked="UpdatePreference_Changed"/>
+                                    <WrapPanel>
+                                        <Button x:Name="CheckUpdatesButton" Content="Check for updates"
+                                                Style="{StaticResource ShellButtonStyle}" Margin="0,0,8,8" Click="CheckUpdates_Click"/>
+                                        <Button x:Name="DownloadUpdateButton" Content="Download, verify &amp; install" Visibility="Collapsed"
+                                                Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,8" Click="DownloadUpdate_Click"/>
+                                        <Button x:Name="LaterButton" Content="Remind tomorrow" Visibility="Collapsed"
+                                                Style="{StaticResource ShellButtonStyle}" Margin="0,0,8,8" Click="Later_Click"/>
+                                        <Button x:Name="SkipButton" Content="Skip version" Visibility="Collapsed"
+                                                Style="{StaticResource ShellButtonStyle}" Margin="0,0,8,8" Click="Skip_Click"/>
+                                    </WrapPanel>
+                                    <ProgressBar x:Name="TransferBar" AutomationProperties.Name="Installer download" Height="6" Visibility="Collapsed" Margin="0,6,0,0"/>
+                                    <TextBlock x:Name="TransferDetail" Margin="0,7,0,0" TextWrapping="Wrap"/>
+                                    <TextBlock x:Name="UpdateStatus" Text="Updates have not been checked."
+                                               Margin="0,6,0,0" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}"
+                                               AutomationProperties.LiveSetting="Polite"/>
+                                    <TextBlock x:Name="ReleaseNotes" Margin="0,14,0,0" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
                     </ScrollViewer>
                     <Grid x:Name="RecoveryPanel" Visibility="Collapsed" Background="{DynamicResource WindowBackground}">
-                        <StackPanel MaxWidth="720" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="32">
+                        <StackPanel MaxWidth="820" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="36">
                             <TextBlock Text="Recovery" FontSize="26" FontWeight="SemiBold" Margin="0,0,0,8"/>
                             <TextBlock Text="Recovery actions are operator initiated. Review the current remote status before starting a recovery."
                                        Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,0,0,22"/>
-                            <Border Background="{DynamicResource SurfaceBackground}" BorderBrush="{DynamicResource SurfaceBorder}"
-                                    BorderThickness="1" CornerRadius="8" Padding="18" Margin="0,0,0,14">
+                            <Border Style="{StaticResource FluentCardStyle}" Margin="0,0,0,14">
                                 <StackPanel>
                                     <TextBlock Text="OAuth Recovery Centre" FontWeight="SemiBold" FontSize="15"/>
                                     <TextBlock Text="Choose a discovered remote and follow its recovery status. A remote is marked recovered only after a fresh health check verifies access."
@@ -311,7 +479,7 @@
 
         <Grid x:Name="StartupOverlay" Panel.ZIndex="10" Background="{DynamicResource WindowBackground}"
               Visibility="Visible">
-            <Border MaxWidth="620" MinWidth="420" Padding="28" CornerRadius="10"
+            <Border MaxWidth="620" MinWidth="420" Padding="30" CornerRadius="16"
                     Background="{DynamicResource SurfaceBackground}" BorderBrush="{DynamicResource SurfaceBorder}"
                     BorderThickness="1" HorizontalAlignment="Center" VerticalAlignment="Center">
                 <StackPanel>

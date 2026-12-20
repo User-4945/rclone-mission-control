@@ -409,11 +409,16 @@ function Start-OperatorRecovery {
         [ValidateSet("mount-restart", "oauth-reconnect")]
         [string]$Action,
 
-        [string]$RemoteName
+        [string]$RemoteName,
+
+        [AllowEmptyCollection()]
+        [object[]]$PreviousMounts = @()
     )
 
     $mutex = [System.Threading.Mutex]::new($false, $RecoveryMutexName)
     $ownsMutex = $false
+    $mountPlanPath = $null
+    $workerStarted = $false
     try {
         $ownsMutex = $mutex.WaitOne(0)
         if (-not $ownsMutex -or (Test-RecoveryInProgress)) {
@@ -436,7 +441,7 @@ function Start-OperatorRecovery {
         }
         else {
             $mounts = Get-ConfiguredMounts -ProjectRoot $PSScriptRoot -Remotes $remotes
-            if ($mounts.Count -eq 0) {
+            if ($mounts.Count -eq 0 -and $PreviousMounts.Count -eq 0) {
                 throw [System.InvalidOperationException]::new("No managed drive mappings are configured.")
             }
             if (-not (Test-Path -LiteralPath $MountRestartScript -PathType Leaf)) {
@@ -445,6 +450,13 @@ function Start-OperatorRecovery {
         }
 
         $actionId = [Guid]::NewGuid().ToString()
+        if ($Action -eq "mount-restart" -and $PreviousMounts.Count -gt 0) {
+            $mountPlanPath = Join-Path $PSScriptRoot "recovery-mount-plan-$actionId.json"
+            Write-AtomicJsonFile -Path $mountPlanPath -Value ([ordered]@{
+                actionId = $actionId
+                mounts = @($PreviousMounts)
+            }) -Depth 10
+        }
         $recovery = [ordered]@{
             actionId = $actionId
             action = $Action
@@ -474,15 +486,24 @@ function Start-OperatorRecovery {
                     -ArgumentList "-NoLogo -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$OAuthReconnectScript`" -RemoteName `"$escapedRemote`" -RecoveryId $actionId" `
                     -WorkingDirectory $PSScriptRoot `
                     -WindowStyle Hidden | Out-Null
+                $workerStarted = $true
             }
             else {
+                $mountPlanArgument = if ($mountPlanPath) {
+                    " -PreviousMountPlanPath `"$mountPlanPath`""
+                }
+                else { "" }
                 Start-Process -FilePath "powershell.exe" `
-                    -ArgumentList "-NoLogo -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$MountRestartScript`" -RecoveryId $actionId" `
+                    -ArgumentList "-NoLogo -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$MountRestartScript`" -RecoveryId $actionId$mountPlanArgument" `
                     -WorkingDirectory $PSScriptRoot `
                     -WindowStyle Hidden | Out-Null
+                $workerStarted = $true
             }
         }
         catch {
+            if ($mountPlanPath -and (Test-Path -LiteralPath $mountPlanPath -PathType Leaf)) {
+                Remove-Item -LiteralPath $mountPlanPath -Force -ErrorAction SilentlyContinue
+            }
             $recovery.state = "failed"
             $recovery.message = Protect-DiagnosticText -Text $_.Exception.Message
             $recovery.updatedAt = (Get-Date).ToString("o")
@@ -502,6 +523,10 @@ function Start-OperatorRecovery {
         }
     }
     finally {
+        if (-not $workerStarted -and $mountPlanPath -and
+            (Test-Path -LiteralPath $mountPlanPath -PathType Leaf)) {
+            Remove-Item -LiteralPath $mountPlanPath -Force -ErrorAction SilentlyContinue
+        }
         if ($ownsMutex) {
             $mutex.ReleaseMutex()
         }
@@ -512,7 +537,7 @@ function Start-OperatorRecovery {
 function Read-JsonRequestBody {
     param([Parameter(Mandatory)][System.Net.HttpListenerContext]$Context)
 
-    if ($Context.Request.ContentLength64 -gt 4096) {
+    if ($Context.Request.ContentLength64 -gt 65536) {
         throw [System.ArgumentException]::new("Request body exceeds the allowed size.")
     }
     if ($Context.Request.ContentType -notmatch '^application/json(?:\s*;|$)') {
@@ -629,6 +654,98 @@ function Set-MountPreferenceFromRequest {
         "Saved $($result.Remote) as monitoring only."
     }
     return $response
+}
+
+function Set-MountPreferencesAndRestartFromRequest {
+    param([Parameter(Mandatory)][object]$Payload)
+
+    $mappingsProperty = $Payload.PSObject.Properties["mappings"]
+    if (-not $mappingsProperty) {
+        throw [System.ArgumentException]::new("mappings must contain one entry for every configured remote.")
+    }
+    $submittedMappings = @($mappingsProperty.Value)
+
+    $currentRcloneExe = Resolve-RcloneExecutable -ProjectRoot $PSScriptRoot -Settings $Settings
+    if (-not $currentRcloneExe) {
+        throw [System.InvalidOperationException]::new("Rclone executable is unavailable.")
+    }
+    $remotes = @(Get-ConfiguredRemotes -RcloneExecutable $currentRcloneExe)
+    $startupScript = Join-Path $PSScriptRoot "Set-MissionControlStartup.ps1"
+    if (-not (Test-Path -LiteralPath $startupScript -PathType Leaf)) {
+        throw "Startup configuration script not found: $startupScript"
+    }
+
+    # Capture both persisted preferences and owned Startup Apps state so a launch
+    # failure can roll back without touching Rclone configuration or unrelated entries.
+    $startupBefore = & $startupScript -Action Status -StartupDirectory $StartupDirectory
+    $mountsPath = Join-Path $PSScriptRoot "mounts.json"
+    $hadMountsFile = Test-Path -LiteralPath $mountsPath -PathType Leaf
+    $originalMountsText = if ($hadMountsFile) {
+        [System.IO.File]::ReadAllText($mountsPath, [System.Text.Encoding]::UTF8)
+    }
+    else { $null }
+    $currentMounts = Get-ConfiguredMounts -ProjectRoot $PSScriptRoot -Remotes $remotes
+    $previousMounts = @(
+        foreach ($remote in $remotes) {
+            if (-not $currentMounts.ContainsKey($remote.Name)) { continue }
+            $mapping = $currentMounts[$remote.Name]
+            [ordered]@{
+                remote = $remote.Name
+                drive = $mapping.Drive
+                logFile = $mapping.LogFile
+            }
+        }
+    )
+    $recoveryStarted = $false
+
+    try {
+        $saved = Set-MissionControlMountPreferences -ProjectRoot $PSScriptRoot `
+            -Remotes $remotes -Preferences $submittedMappings
+        & $startupScript -Action Enable -LaunchDesktop -MountDrives:$saved.AnyAutoMount `
+            -StartupDirectory $StartupDirectory -Confirm:$false
+        $response = Get-MountPreferenceResponse
+
+        if ($saved.MappedCount -gt 0 -or $previousMounts.Count -gt 0) {
+            $recovery = Start-OperatorRecovery -Action "mount-restart" -PreviousMounts $previousMounts
+            $recoveryStarted = $true
+            $response["actionId"] = $recovery.actionId
+            $response["message"] = "Saved $($saved.MappedCount) drive mapping(s). Mount restart started and will be verified."
+        }
+        else {
+            $response["actionId"] = $null
+            $response["message"] = "Saved monitoring-only preferences. No managed mounts needed restarting."
+        }
+        return $response
+    }
+    catch {
+        if (-not $recoveryStarted) {
+            if ($hadMountsFile) {
+                [System.IO.File]::WriteAllText(
+                    $mountsPath,
+                    $originalMountsText,
+                    [System.Text.UTF8Encoding]::new($false)
+                )
+            }
+            elseif (Test-Path -LiteralPath $mountsPath -PathType Leaf) {
+                [System.IO.File]::Delete($mountsPath)
+            }
+            try {
+                $launchesDesktopBefore = [bool]($startupBefore.Arguments -match '(?:^|\s)-LaunchDesktop(?:\s|$)')
+                $mountsDrivesBefore = [bool]($startupBefore.Arguments -match '(?:^|\s)-MountDrives(?:\s|$)')
+                if ($startupBefore.Enabled) {
+                    & $startupScript -Action Enable -LaunchDesktop:$launchesDesktopBefore `
+                        -MountDrives:$mountsDrivesBefore -StartupDirectory $StartupDirectory -Confirm:$false
+                }
+                else {
+                    & $startupScript -Action Disable -StartupDirectory $StartupDirectory -Confirm:$false
+                }
+            }
+            catch {
+                Write-Warning "Could not restore the previous owned Startup Apps state."
+            }
+        }
+        throw
+    }
 }
 
 $listener.Start()
@@ -785,7 +902,7 @@ try {
         }
 
         if ($context.Request.HttpMethod -ne "POST") {
-            $statusCode = if ($path -in @("/health", "/restart", "/oauth", "/reconnect", "/config", "/mount-preferences")) { 405 } else { 404 }
+            $statusCode = if ($path -in @("/health", "/restart", "/oauth", "/reconnect", "/config", "/mount-preferences", "/mount-preferences/apply")) { 405 } else { 404 }
             Send-Response -Context $context -StatusCode $statusCode `
                 -ContentType "application/json; charset=utf-8" `
                 -Body '{"ok":false,"message":"Use POST for control actions."}'
@@ -907,6 +1024,26 @@ try {
                     $payload = Read-JsonRequestBody -Context $context
                     $result = Set-MountPreferenceFromRequest -Payload $payload
                     Send-Response -Context $context -StatusCode 200 `
+                        -ContentType "application/json; charset=utf-8" `
+                        -Body ($result | ConvertTo-Json -Depth 12)
+                }
+                catch [System.ArgumentException] {
+                    Send-Response -Context $context -StatusCode 400 `
+                        -ContentType "application/json; charset=utf-8" `
+                        -Body (@{ ok = $false; message = (Protect-DiagnosticText $_.Exception.Message) } | ConvertTo-Json -Compress)
+                }
+                catch [System.InvalidOperationException] {
+                    Send-Response -Context $context -StatusCode 409 `
+                        -ContentType "application/json; charset=utf-8" `
+                        -Body (@{ ok = $false; message = (Protect-DiagnosticText $_.Exception.Message) } | ConvertTo-Json -Compress)
+                }
+            }
+            "/mount-preferences/apply" {
+                try {
+                    $payload = Read-JsonRequestBody -Context $context
+                    $result = Set-MountPreferencesAndRestartFromRequest -Payload $payload
+                    $statusCode = if ($result.actionId) { 202 } else { 200 }
+                    Send-Response -Context $context -StatusCode $statusCode `
                         -ContentType "application/json; charset=utf-8" `
                         -Body ($result | ConvertTo-Json -Depth 12)
                 }

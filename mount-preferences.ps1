@@ -173,3 +173,136 @@ function Set-MissionControlMountPreference {
         }).Count -gt 0
     }
 }
+
+function Set-MissionControlMountPreferences {
+    param(
+        [Parameter(Mandatory)][string]$ProjectRoot,
+        [Parameter(Mandatory)][AllowEmptyCollection()][object[]]$Remotes,
+        [Parameter(Mandatory)][AllowEmptyCollection()][object[]]$Preferences
+    )
+
+    if ($Preferences.Count -gt 200) {
+        throw [System.ArgumentException]::new("No more than 200 remote mount preferences can be saved at once.")
+    }
+
+    $remoteNames = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+    foreach ($remote in $Remotes) {
+        [void]$remoteNames.Add([string]$remote.Name)
+    }
+    $submittedNames = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+    $planned = [System.Collections.Generic.List[object]]::new()
+    foreach ($preference in $Preferences) {
+        if (-not $preference) {
+            throw [System.ArgumentException]::new("Mount preferences cannot contain empty entries.")
+        }
+        $remoteName = [string](Get-ObjectPropertyValue -InputObject $preference -Name "remoteName")
+        $driveValue = Get-ObjectPropertyValue -InputObject $preference -Name "drive"
+        $autoMount = Get-ObjectPropertyValue -InputObject $preference -Name "autoMount"
+        if ([string]::IsNullOrWhiteSpace($remoteName) -or $remoteName.Length -gt 200 -or
+            -not $remoteNames.Contains($remoteName)) {
+            throw [System.ArgumentException]::new("Every submitted remote must match the current Rclone inventory exactly.")
+        }
+        if (-not $submittedNames.Add($remoteName)) {
+            throw [System.ArgumentException]::new("Remote '$remoteName' was submitted more than once.")
+        }
+        if ($null -ne $driveValue -and $driveValue -isnot [string]) {
+            throw [System.ArgumentException]::new("The drive for '$remoteName' must be a drive-letter string or null.")
+        }
+        if ($autoMount -isnot [bool]) {
+            throw [System.ArgumentException]::new("autoMount must be true or false for '$remoteName'.")
+        }
+
+        $drive = ([string]$driveValue).Trim()
+        if ($drive -eq "Monitoring only") { $drive = "" }
+        if ($drive -and $drive -notmatch "^[A-Za-z]:?$") {
+            throw [System.ArgumentException]::new("Choose an available Windows drive letter or Monitoring only for '$remoteName'.")
+        }
+        if ($drive) {
+            $drive = $drive.TrimEnd(":").ToUpperInvariant() + ":"
+        }
+        elseif ($autoMount) {
+            throw [System.ArgumentException]::new("Automatic mounting requires a drive letter for '$remoteName'.")
+        }
+        $planned.Add([pscustomobject]@{
+            RemoteName = $remoteName
+            Drive = $drive
+            AutoMount = [bool]$autoMount
+        })
+    }
+    if ($submittedNames.Count -ne $remoteNames.Count) {
+        throw [System.ArgumentException]::new("Submit one mount preference for every remote in the current Rclone inventory.")
+    }
+
+    # Validate the existing document before changing it and preserve mappings for
+    # remotes that are temporarily absent from the current Rclone inventory.
+    $current = Get-ConfiguredMounts -ProjectRoot $ProjectRoot -Remotes $Remotes
+    $document = Read-MountPreferenceDocument -ProjectRoot $ProjectRoot
+    $currentManagedDrives = [System.Collections.Generic.HashSet[string]]::new(
+        [StringComparer]::OrdinalIgnoreCase
+    )
+    foreach ($mapping in $current.Values) {
+        [void]$currentManagedDrives.Add([string]$mapping.Drive)
+    }
+
+    $usedDrives = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+    foreach ($mount in $document.Mounts) {
+        $name = [string](Get-ObjectPropertyValue -InputObject $mount -Name "remote")
+        if ($remoteNames.Contains($name)) { continue }
+        $unknownDrive = [string](Get-ObjectPropertyValue -InputObject $mount -Name "drive")
+        if ($unknownDrive) { [void]$usedDrives.Add($unknownDrive.TrimEnd(":").ToUpperInvariant() + ":") }
+    }
+
+    $inventory = Get-WindowsDriveLetterInventory
+    foreach ($preference in $planned) {
+        if (-not $preference.Drive) { continue }
+        if (-not $usedDrives.Add($preference.Drive)) {
+            throw [System.ArgumentException]::new("Drive $($preference.Drive) is assigned more than once.")
+        }
+        if ($inventory.ContainsKey($preference.Drive) -and
+            -not $currentManagedDrives.Contains($preference.Drive)) {
+            throw [System.ArgumentException]::new(
+                "Drive $($preference.Drive) is not available: $($inventory[$preference.Drive])."
+            )
+        }
+    }
+
+    $plannedByName = [System.Collections.Generic.Dictionary[string, object]]::new([StringComparer]::Ordinal)
+    foreach ($preference in $planned) { $plannedByName.Add($preference.RemoteName, $preference) }
+    $updated = [System.Collections.Generic.List[object]]::new()
+    $writtenNames = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+    foreach ($mount in $document.Mounts) {
+        $name = [string](Get-ObjectPropertyValue -InputObject $mount -Name "remote")
+        if (-not $remoteNames.Contains($name)) {
+            $updated.Add($mount)
+            continue
+        }
+        $preference = $plannedByName[$name]
+        [void]$writtenNames.Add($name)
+        if (-not $preference.Drive) { continue }
+        $entry = ConvertTo-MountPreferenceMap -InputObject $mount
+        $entry["drive"] = $preference.Drive
+        $entry["autoMount"] = $preference.AutoMount
+        $updated.Add($entry)
+    }
+    foreach ($preference in $planned) {
+        if (-not $preference.Drive -or $writtenNames.Contains($preference.RemoteName)) { continue }
+        $updated.Add([ordered]@{
+            remote = $preference.RemoteName
+            drive = $preference.Drive
+            autoMount = $preference.AutoMount
+        })
+    }
+
+    $newDocument = ConvertTo-MountPreferenceMap -InputObject $document.Document
+    $newDocument["mounts"] = $updated.ToArray()
+    Write-AtomicJsonFile -Path $document.Path -Value $newDocument -Depth 20
+
+    return [pscustomobject]@{
+        MappedCount = @($planned | Where-Object Drive).Count
+        AnyAutoMount = @($updated | Where-Object {
+            (Get-ObjectPropertyValue -InputObject $_ -Name "autoMount" -DefaultValue $false) -eq $true
+        }).Count -gt 0
+        PreviousManagedDrives = @($currentManagedDrives | Sort-Object)
+        Preferences = $planned.ToArray()
+    }
+}
