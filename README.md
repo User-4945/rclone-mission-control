@@ -4,7 +4,7 @@
 
 ![Rclone Mission Control radar logo](./favicon.svg)
 
-[**Download latest stable release**](https://github.com/User-4945/rclone-mission-control/releases/latest) · [All releases](https://github.com/User-4945/rclone-mission-control/releases) · [Report a bug](https://github.com/User-4945/rclone-mission-control/issues) · [Discussions](https://github.com/User-4945/rclone-mission-control/discussions)
+[**Download latest stable release**](https://github.com/User-4945/rclone-mission-control/releases/latest) · [All releases](https://github.com/User-4945/rclone-mission-control/releases) · [Privacy](./PRIVACY.md) · [Security](./SECURITY.md) · [Code signing](./CODE_SIGNING_POLICY.md) · [Report a bug](https://github.com/User-4945/rclone-mission-control/issues) · [Discussions](https://github.com/User-4945/rclone-mission-control/discussions)
 
 > **Current stable release:** `v0.1.2`. Development builds are published as GitHub pre-releases. Monitoring works without drive mappings or WinFsp. Health checks do not restart mounts or reconnect accounts. Recovery and automatic mounting require explicit operator preferences.
 
@@ -133,6 +133,16 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\tests\Test-WindowsSet
 A passing isolated regression check does not prove an unreleased installer or live cloud-mount behaviour is safe. Test installers on disposable Windows environments, and never run destructive tests against real cloud accounts.
 
 [Roadmap](./docs/roadmap.md) · [v0.1.9-alpha.1 notes](./docs/release-notes-v0.1.9-alpha.1.md) · [v0.1.9-alpha notes](./docs/release-notes-v0.1.9-alpha.md) · [v0.1.8-alpha-3 notes](./docs/release-notes-v0.1.8-alpha-3.md)
+
+## Privacy, dependencies and code signing
+
+Mission Control does not include analytics, advertising, an account system or a project-operated cloud service. It communicates with configured cloud providers through Rclone, checks GitHub for releases when update checks are enabled, and serves its dashboard only on localhost. See the full [privacy disclosure](./PRIVACY.md).
+
+Release packages contain only Mission Control files and documented redistributable runtime components; they never contain `rclone.exe`, `rclone.conf`, credentials, logs or live snapshots. Dependency licences and notices are indexed in [THIRD-PARTY-NOTICES.md](./THIRD-PARTY-NOTICES.md).
+
+Current published installers are unsigned. The project is preparing a transparent, manually approved signing workflow described in [CODE_SIGNING_POLICY.md](./CODE_SIGNING_POLICY.md). A release must not be described as signed until its published files have been independently verified.
+
+Planned service attribution: **Free code signing provided by [SignPath.io](https://signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).** The project has not yet claimed acceptance or that any existing release carries this signature.
 
 ## Licence
 

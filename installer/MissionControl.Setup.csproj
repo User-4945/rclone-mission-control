@@ -12,7 +12,13 @@
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
     <ApplicationIcon>..\mission-control.ico</ApplicationIcon>
     <AssemblyName>Rclone-Mission-Control-Setup</AssemblyName>
+    <AssemblyTitle>Rclone Mission Control Setup</AssemblyTitle>
+    <Product>Rclone Mission Control</Product>
+    <Description>Rclone Mission Control Windows setup</Description>
+    <Company>Rclone Mission Control contributors</Company>
     <Version>0.1.9-alpha.1</Version>
+    <InformationalVersion>0.1.9-alpha.1</InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="$(MissionControlPackage)" LogicalName="MissionControlPackage.zip" />

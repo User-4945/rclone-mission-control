@@ -424,6 +424,24 @@
                                            Foreground="{DynamicResource Accent}"
                                            RequestNavigate="DiagnosticsLink_RequestNavigate">View contributors on GitHub</Hyperlink>
                             </TextBlock>
+                            <TextBlock Text="Project policies" FontSize="16" FontWeight="SemiBold"/>
+                            <TextBlock TextWrapping="Wrap" Margin="0,5,0,24">
+                                <Hyperlink NavigateUri="https://github.com/User-4945/rclone-mission-control/blob/main/PRIVACY.md"
+                                           Foreground="{DynamicResource Accent}"
+                                           RequestNavigate="DiagnosticsLink_RequestNavigate">Privacy</Hyperlink>
+                                <Run Text="  ·  "/>
+                                <Hyperlink NavigateUri="https://github.com/User-4945/rclone-mission-control/blob/main/SECURITY.md"
+                                           Foreground="{DynamicResource Accent}"
+                                           RequestNavigate="DiagnosticsLink_RequestNavigate">Security</Hyperlink>
+                                <Run Text="  ·  "/>
+                                <Hyperlink NavigateUri="https://github.com/User-4945/rclone-mission-control/blob/main/CODE_SIGNING_POLICY.md"
+                                           Foreground="{DynamicResource Accent}"
+                                           RequestNavigate="DiagnosticsLink_RequestNavigate">Code signing</Hyperlink>
+                                <Run Text="  ·  "/>
+                                <Hyperlink NavigateUri="https://github.com/User-4945/rclone-mission-control/blob/main/THIRD-PARTY-NOTICES.md"
+                                           Foreground="{DynamicResource Accent}"
+                                           RequestNavigate="DiagnosticsLink_RequestNavigate">Third-party notices</Hyperlink>
+                            </TextBlock>
                             <Border Style="{StaticResource FluentCardStyle}">
                                 <StackPanel>
                                     <TextBlock Text="Updates" FontSize="17" FontWeight="SemiBold"/>

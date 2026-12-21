@@ -1,0 +1,8 @@
+# Release, installer and signing changes require maintainer review.
+* @User-4945
+/.github/workflows/ @User-4945
+/Build-Installer.ps1 @User-4945
+/Build-PreviewRelease.ps1 @User-4945
+/CODE_SIGNING_POLICY.md @User-4945
+/Install-MissionControl.ps1 @User-4945
+/installer/ @User-4945

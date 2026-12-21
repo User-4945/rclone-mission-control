@@ -133,6 +133,19 @@ try {
         "Installer did not place the desktop application beside rclone.exe."
     Assert-True (Test-Path -LiteralPath (Join-Path $InstallRoot "mission-control.ico") -PathType Leaf) `
         "Installer did not place the Mission Control application icon."
+    foreach ($complianceFile in @(
+        "CODE_SIGNING_POLICY.md",
+        "PRIVACY.md",
+        "SECURITY.md",
+        "THIRD-PARTY-NOTICES.md",
+        "licenses\Microsoft.NET-Library-LICENSE.txt",
+        "licenses\Microsoft.Web.WebView2-LICENSE.txt",
+        "licenses\Microsoft.Web.WebView2-NOTICE.txt",
+        "licenses\Microsoft.WindowsDesktop-THIRD-PARTY-NOTICES.txt"
+    )) {
+        Assert-True (Test-Path -LiteralPath (Join-Path $InstallRoot $complianceFile) -PathType Leaf) `
+            "Installer did not place required policy or dependency notice '$complianceFile'."
+    }
     Assert-True ((Get-FileHash -LiteralPath $installedRclone).Hash -eq
         (Get-FileHash -LiteralPath $RcloneExecutable).Hash) "Installer changed the existing Rclone executable."
     Assert-True ((Get-Content -LiteralPath (Join-Path $InstallRoot "mounts.json") -Raw |
