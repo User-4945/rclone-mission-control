@@ -28,6 +28,26 @@ function Assert-True {
     }
 }
 
+function Remove-FixtureDirectory {
+    param([Parameter(Mandatory)][string]$Path)
+
+    for ($attempt = 0; $attempt -lt 20; $attempt++) {
+        if (-not (Test-Path -LiteralPath $Path)) {
+            return
+        }
+        try {
+            Remove-Item -LiteralPath $Path -Recurse -Force -ErrorAction Stop
+            return
+        }
+        catch {
+            if ($attempt -eq 19) {
+                throw
+            }
+            Start-Sleep -Milliseconds 250
+        }
+    }
+}
+
 function New-FixtureProject {
     param(
         [Parameter(Mandatory)]
@@ -432,12 +452,20 @@ if ($PreviousMountPlanPath -and (Test-Path -LiteralPath $PreviousMountPlanPath -
             }
             catch {
                 $lastStartError = $_.Exception.Message
-                if ($_.Exception.Response) {
-                    $rootStatus = [int]$_.Exception.Response.StatusCode
+                $responseProperty = $_.Exception.PSObject.Properties["Response"]
+                $errorResponse = if ($responseProperty) { $responseProperty.Value } else { $null }
+                if ($errorResponse) {
+                    $rootStatus = [int]$errorResponse.StatusCode
                     try {
-                        $reader = [System.IO.StreamReader]::new($_.Exception.Response.GetResponseStream())
-                        $responseBody = $reader.ReadToEnd()
-                        $reader.Dispose()
+                        $responseBody = ""
+                        if ($errorResponse.PSObject.Methods["GetResponseStream"]) {
+                            $reader = [System.IO.StreamReader]::new($errorResponse.GetResponseStream())
+                            $responseBody = $reader.ReadToEnd()
+                            $reader.Dispose()
+                        }
+                        elseif ($errorResponse.PSObject.Properties["Content"] -and $errorResponse.Content) {
+                            $responseBody = $errorResponse.Content.ReadAsStringAsync().GetAwaiter().GetResult()
+                        }
                         if ($responseBody) {
                             $lastStartError = "$lastStartError Response: $responseBody"
                         }
@@ -694,6 +722,6 @@ finally {
         Remove-Item Env:RCLONE_MOCK_TRACE -ErrorAction SilentlyContinue
     }
     if (Test-Path -LiteralPath $TemporaryRoot) {
-        Remove-Item -LiteralPath $TemporaryRoot -Recurse -Force
+        Remove-FixtureDirectory -Path $TemporaryRoot
     }
 }
