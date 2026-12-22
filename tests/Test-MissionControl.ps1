@@ -7,6 +7,7 @@ $ErrorActionPreference = "Stop"
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
 $TemporaryRoot = Join-Path ([System.IO.Path]::GetTempPath()) "RcloneMissionControl-tests-$([Guid]::NewGuid().ToString('N'))"
 $PreviousTrace = $env:RCLONE_MOCK_TRACE
+$PreviousGate = $env:RCLONE_MOCK_GATE
 $TraceFile = Join-Path $TemporaryRoot "rclone-calls.log"
 
 function Assert-True {
@@ -393,7 +394,9 @@ try {
     Write-Output "PASS: mixed synthetic incident and critical log correlation"
 
     $apiFixture = Join-Path $TemporaryRoot "api-fixture"
-    New-FixtureProject -Path $apiFixture -Scenario "normal"
+    $apiHealthGate = Join-Path $apiFixture "allow-health-check.txt"
+    $env:RCLONE_MOCK_GATE = $apiHealthGate
+    New-FixtureProject -Path $apiFixture -Scenario "gated"
     [System.IO.File]::WriteAllText(
         (Join-Path $apiFixture "mount-clouds.ps1"),
         @'
@@ -496,6 +499,7 @@ if ($PreviousMountPlanPath -and (Test-Path -LiteralPath $PreviousMountPlanPath -
         Assert-True ($firstSnapshot.initialState -eq "first-check-in-progress") `
             "The clean start should report the first health check in progress."
         Assert-True (-not $firstSnapshot.snapshotStale) "A fresh API snapshot must not be marked stale."
+        [System.IO.File]::WriteAllText($apiHealthGate, "continue", [System.Text.UTF8Encoding]::new($false))
         $favicon = Invoke-WebRequest -Uri "$baseUri/favicon.svg" -TimeoutSec 5 -UseBasicParsing
         Assert-True ($favicon.StatusCode -eq 200) "Local API should serve the SVG favicon."
         Assert-True ($favicon.Headers["Content-Type"] -like "image/svg+xml*") "Favicon content type must be SVG."
@@ -720,6 +724,12 @@ finally {
     }
     else {
         Remove-Item Env:RCLONE_MOCK_TRACE -ErrorAction SilentlyContinue
+    }
+    if ($PreviousGate) {
+        $env:RCLONE_MOCK_GATE = $PreviousGate
+    }
+    else {
+        Remove-Item Env:RCLONE_MOCK_GATE -ErrorAction SilentlyContinue
     }
     if (Test-Path -LiteralPath $TemporaryRoot) {
         Remove-FixtureDirectory -Path $TemporaryRoot

@@ -40,12 +40,17 @@ exit /b 0
 exit /b 0
 
 :lsd
+if /I "%SCENARIO%"=="gated" goto :gated_lsd
 if /I "%SCENARIO%"=="access-fail" goto :access_fail
 if /I "%SCENARIO%"=="auth-fail" goto :auth_fail
 if /I "%SCENARIO%"=="reconnect-unverified" goto :access_fail
 if /I "%SCENARIO%"=="mixed-demo" if /I "%~2"=="Box Work:" goto :auth_fail
 if /I "%SCENARIO%"=="slow" timeout /t 3 >nul
 exit /b 0
+
+:gated_lsd
+powershell.exe -NoProfile -NonInteractive -Command "$deadline=[DateTime]::UtcNow.AddSeconds(15); while (-not (Test-Path -LiteralPath $env:RCLONE_MOCK_GATE)) { if ([DateTime]::UtcNow -ge $deadline) { Write-Error 'Fixture health-check gate timed out.'; exit 3 }; Start-Sleep -Milliseconds 100 }"
+exit /b %ERRORLEVEL%
 
 :access_fail
 echo request timed out
