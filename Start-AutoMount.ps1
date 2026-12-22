@@ -1,5 +1,13 @@
 [CmdletBinding(SupportsShouldProcess)]
-param([string]$ProjectRoot = $PSScriptRoot)
+param(
+    [string]$ProjectRoot = $PSScriptRoot,
+
+    [ValidateRange(1, 5)]
+    [int]$MaximumAttempts = 3,
+
+    [ValidateRange(0, 120)]
+    [int]$InitialRetryDelaySeconds = 5
+)
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 . (Join-Path $ProjectRoot "rclone-common.ps1")
@@ -19,6 +27,19 @@ function Get-MountLogDiagnostic {
     return ($tail -join " | ")
 }
 
+function Get-MountLogRetrySignal {
+    param([string]$Path)
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
+        return "No Rclone log was created."
+    }
+    $line = @(Get-Content -LiteralPath $Path -Encoding UTF8 -Tail 12 -ErrorAction SilentlyContinue) |
+        ForEach-Object { Protect-DiagnosticText -Text ([string]$_) } |
+        Where-Object { -not [string]::IsNullOrWhiteSpace($_) } |
+        Select-Object -Last 1
+    if (-not $line) { return "The Rclone log is empty." }
+    return [string]$line
+}
+
 $mutex = [Threading.Mutex]::new($false,"Local\RcloneMissionControlRecovery")
 $owned = $false
 try {
@@ -32,6 +53,7 @@ try {
         if (-not $mapping.AutoMount) { continue }
         $drive = $mapping.Drive
         $state = "Skipped"
+        $attemptCount = 0
         try {
             $occupied = Get-WindowsDriveLetterInventory
             $pattern = '(?i)(?:^|\s)"?' + [regex]::Escape($drive) + '"?(?:\s|$)'
@@ -53,32 +75,71 @@ try {
                 }
                 $arguments = $configArguments + @("mount", ('"{0}"' -f $remote.Remote.Replace('"','\"')), $drive) +
                     @($settings.mountOptions) + @("--log-file", ('"{0}"' -f $log), "--log-level", "INFO")
-                Assert-WindowsDriveLetterAvailable -Drive $drive
-                $process = Start-Process -FilePath $exe -ArgumentList ($arguments -join " ") -WorkingDirectory $ProjectRoot -WindowStyle Hidden -PassThru
-                try {
-                    $deadline = [DateTime]::UtcNow.AddSeconds(45)
-                    while (-not $process.HasExited -and -not [IO.Directory]::Exists("$drive\") -and [DateTime]::UtcNow -lt $deadline) {
-                        Start-Sleep -Milliseconds 500
-                        $process.Refresh()
-                    }
-                    $state = if ($process.HasExited) {
-                            "Rclone exited ($($process.ExitCode)): $(Get-MountLogDiagnostic -Path $log)"
+                $retry = Invoke-RcloneTransientRetry -MaximumAttempts $MaximumAttempts `
+                    -InitialDelaySeconds $InitialRetryDelaySeconds -Operation {
+                    param($attempt)
+
+                    $currentInventory = Get-WindowsDriveLetterInventory
+                    $currentPending = @(Get-CimInstance Win32_Process -Filter "Name='rclone.exe'" -ErrorAction Stop |
+                        Where-Object { $_.CommandLine -match '(?i)\bmount\s' -and $_.CommandLine -match $pattern })
+                    if ($currentInventory.ContainsKey($drive) -or $currentPending.Count) {
+                        return [pscustomobject]@{
+                            Succeeded = $true
+                            Diagnostic = ""
+                            State = "Drive already in use"
                         }
-                        elseif ([IO.Directory]::Exists("$drive\")) { "Drive available" } else { "Mount pending" }
-                    if ($state -eq "Mount pending") {
-                        $state = "Mount did not become ready in 45 seconds (process $($process.Id) is still running): $(Get-MountLogDiagnostic -Path $log)"
+                    }
+
+                    Assert-WindowsDriveLetterAvailable -Drive $drive
+                    $process = Start-Process -FilePath $exe -ArgumentList ($arguments -join " ") `
+                        -WorkingDirectory $ProjectRoot -WindowStyle Hidden -PassThru
+                    try {
+                        $deadline = [DateTime]::UtcNow.AddSeconds(45)
+                        while (-not $process.HasExited -and -not [IO.Directory]::Exists("$drive\") -and [DateTime]::UtcNow -lt $deadline) {
+                            Start-Sleep -Milliseconds 500
+                            $process.Refresh()
+                        }
+                        if ([IO.Directory]::Exists("$drive\")) {
+                            return [pscustomobject]@{
+                                Succeeded = $true
+                                Diagnostic = ""
+                                State = "Drive available"
+                            }
+                        }
+                        if ($process.HasExited) {
+                            return [pscustomobject]@{
+                                Succeeded = $false
+                                Diagnostic = Get-MountLogRetrySignal -Path $log
+                                State = "Rclone exited ($($process.ExitCode)): $(Get-MountLogDiagnostic -Path $log)"
+                            }
+                        }
+
+                        $timeoutState = "Mount did not become ready in 45 seconds (process $($process.Id) is still running): $(Get-MountLogDiagnostic -Path $log)"
                         try {
                             Stop-Process -Id $process.Id -Force -ErrorAction Stop
                             [void]$process.WaitForExit(5000)
                         }
                         catch {
-                            $state += " The timed-out process could not be stopped: $(Protect-DiagnosticText -Text $_.Exception.Message)"
+                            $timeoutState += " The timed-out process could not be stopped: $(Protect-DiagnosticText -Text $_.Exception.Message)"
+                        }
+                        return [pscustomobject]@{
+                            Succeeded = $false
+                            Diagnostic = "Mount readiness timeout"
+                            State = $timeoutState
                         }
                     }
-                } finally { $process.Dispose() }
+                    finally {
+                        $process.Dispose()
+                    }
+                }
+                $attemptCount = $retry.Attempts
+                $state = [string](Get-ObjectPropertyValue -InputObject $retry.Outcome -Name "State" -DefaultValue "Mount failed.")
+                if ($state -eq "Drive available" -and $attemptCount -gt 1) {
+                    $state = "Drive available after $attemptCount attempts"
+                }
             }
         } catch { $state = Protect-DiagnosticText -Text $_.Exception.Message }
-        [pscustomobject]@{remote=$remote.Name; drive=$drive; result=$state}
+        [pscustomobject]@{remote=$remote.Name; drive=$drive; result=$state; attempts=$attemptCount}
     }
     if (-not $WhatIfPreference) {
         Write-AtomicJsonFile -Path (Join-Path $ProjectRoot "automount-status.json") -Value @{
@@ -87,7 +148,8 @@ try {
     }
     $results
     $failures = @($results | Where-Object {
-        $_ -and $_.result -notin @("Drive available", "Drive already in use")
+        $_ -and $_.result -notlike "Drive available*" -and $_.result -ne "Drive already in use" -and
+            -not ($WhatIfPreference -and $_.result -eq "Skipped")
     })
     if ($failures.Count -gt 0) {
         throw "Automatic mounting did not complete: $(($failures | ForEach-Object { "$($_.remote) [$($_.drive)]: $($_.result)" }) -join '; ')"

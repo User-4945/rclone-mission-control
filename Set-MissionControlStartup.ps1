@@ -4,7 +4,8 @@ param(
     [switch]$LaunchDesktop,
     [switch]$MountDrives,
     [switch]$Minimized,
-    [string]$StartupDirectory = [Environment]::GetFolderPath("Startup")
+    [string]$StartupDirectory = [Environment]::GetFolderPath("Startup"),
+    [string]$LegacyBackupDirectory = (Join-Path ([Environment]::GetFolderPath("LocalApplicationData")) "RcloneMissionControl\LegacyStartupBackups")
 )
 $ErrorActionPreference = "Stop"
 $path = Join-Path $StartupDirectory "Rclone Mission Control.lnk"
@@ -100,8 +101,35 @@ $properties = if ($exists) { [MissionControlStartup.ShellLink]::Read($path) } el
 if ($exists -and $properties[2] -cne $identity) {
     throw "The shortcut name is in use by another entry. No changes were made."
 }
+$legacyPath = Join-Path $StartupDirectory "run-clouds-hidden.lnk"
+$legacyExists = Test-Path -LiteralPath $legacyPath -PathType Leaf
+$legacyProperties = if ($legacyExists) { [MissionControlStartup.ShellLink]::Read($legacyPath) } else { @("", "", "") }
+$legacyTarget = [string]$legacyProperties[0]
+$legacyScript = $null
+if ($legacyExists) {
+    if ([IO.Path]::GetFileName($legacyTarget) -ieq "run-clouds-hidden.vbs") {
+        $legacyScript = $legacyTarget
+    }
+    elseif ([string]$legacyProperties[1] -match '(?i)"(?<script>[A-Z]:\\[^\"]*\\run-clouds-hidden\.vbs)"') {
+        $legacyScript = $Matches.script
+    }
+}
+$legacyOwned = $false
+if ($legacyScript) {
+    $legacyRoot = Split-Path -Parent $legacyScript
+    $legacyOwned = (Test-Path -LiteralPath (Join-Path $legacyRoot "rclone.exe") -PathType Leaf) -and
+        ((Test-Path -LiteralPath (Join-Path $legacyRoot "mount-clouds.ps1") -PathType Leaf) -or
+            (Test-Path -LiteralPath (Join-Path $legacyRoot "mount-clouds.bat") -PathType Leaf))
+}
 if ($Action -eq "Status") {
-    return [pscustomobject]@{Enabled=$exists;Path=$path;Arguments=$properties[1]}
+    return [pscustomobject]@{
+        Enabled = $exists
+        Path = $path
+        Arguments = $properties[1]
+        LegacyShortcutDetected = $legacyExists
+        LegacyShortcutOwned = $legacyOwned
+        LegacyShortcutPath = if ($legacyExists) { $legacyPath } else { $null }
+    }
 }
 if ($Action -eq "Disable") {
     if ($exists -and $PSCmdlet.ShouldProcess($path,"Remove Mission Control sign-in shortcut")) {
@@ -111,20 +139,58 @@ if ($Action -eq "Disable") {
 }
 if (-not $LaunchDesktop -and -not $MountDrives) {throw "Select desktop launch or automatic mounting."}
 if ($Minimized -and -not $LaunchDesktop) {throw "Start minimized requires desktop launch."}
+if ($legacyExists -and -not $legacyOwned) {
+    throw "A legacy startup shortcut conflict was detected at '$legacyPath', but it could not be verified as a Mission Control entry. No changes were made."
+}
 $script = Join-Path $PSScriptRoot "Invoke-MissionControlSignIn.ps1"
 if (-not (Test-Path -LiteralPath $script -PathType Leaf)) {throw "Sign-in script missing."}
-if ($PSCmdlet.ShouldProcess($path,"Create or repair Mission Control sign-in shortcut")) {
-    $flags = @()
-    if ($LaunchDesktop) {$flags += "-LaunchDesktop"}
-    if ($MountDrives) {$flags += "-MountDrives"}
-    if ($Minimized) {$flags += "-Minimized"}
-    $arguments = '-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + $script + '" ' + ($flags -join " ")
-    [MissionControlStartup.ShellLink]::Write(
-        $path,
-        (Join-Path $env:SystemRoot "System32\WindowsPowerShell\v1.0\powershell.exe"),
-        $arguments,
-        $PSScriptRoot,
-        $identity,
-        (Join-Path $PSScriptRoot "mission-control.ico")
-    )
+$legacyBackupPath = $null
+$legacyMoved = $false
+$shortcutWriteAttempted = $false
+$originalShortcutBytes = if ($exists) { [IO.File]::ReadAllBytes($path) } else { $null }
+try {
+    $operation = if ($legacyOwned) {
+        "Create or repair Mission Control sign-in shortcut and back up the verified legacy entry"
+    }
+    else {
+        "Create or repair Mission Control sign-in shortcut"
+    }
+    if ($PSCmdlet.ShouldProcess($path, $operation)) {
+        if ($legacyOwned) {
+            [IO.Directory]::CreateDirectory($LegacyBackupDirectory) | Out-Null
+            $backupName = "run-clouds-hidden.$(Get-Date -Format 'yyyyMMdd-HHmmss').$([Guid]::NewGuid().ToString('N').Substring(0,8)).lnk"
+            $legacyBackupPath = Join-Path $LegacyBackupDirectory $backupName
+            [IO.File]::Move($legacyPath, $legacyBackupPath)
+            $legacyMoved = $true
+        }
+        $flags = @()
+        if ($LaunchDesktop) {$flags += "-LaunchDesktop"}
+        if ($MountDrives) {$flags += "-MountDrives"}
+        if ($Minimized) {$flags += "-Minimized"}
+        $arguments = '-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + $script + '" ' + ($flags -join " ")
+        $shortcutWriteAttempted = $true
+        [MissionControlStartup.ShellLink]::Write(
+            $path,
+            (Join-Path $env:SystemRoot "System32\WindowsPowerShell\v1.0\powershell.exe"),
+            $arguments,
+            $PSScriptRoot,
+            $identity,
+            (Join-Path $PSScriptRoot "mission-control.ico")
+        )
+    }
+}
+catch {
+    if ($shortcutWriteAttempted) {
+        if ($null -ne $originalShortcutBytes) {
+            [IO.File]::WriteAllBytes($path, $originalShortcutBytes)
+        }
+        elseif (Test-Path -LiteralPath $path -PathType Leaf) {
+            [IO.File]::Delete($path)
+        }
+    }
+    if ($legacyMoved -and (Test-Path -LiteralPath $legacyBackupPath -PathType Leaf) -and
+        -not (Test-Path -LiteralPath $legacyPath)) {
+        [IO.File]::Move($legacyBackupPath, $legacyPath)
+    }
+    throw
 }

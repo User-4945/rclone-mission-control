@@ -239,6 +239,82 @@ function Protect-DiagnosticText {
     )
 }
 
+function Test-RcloneTransientNetworkFailure {
+    param(
+        [AllowNull()]
+        [string]$Text
+    )
+
+    if ([string]::IsNullOrWhiteSpace($Text)) {
+        return $false
+    }
+
+    return $Text -match '(?i)(?:' +
+        'no such host|' +
+        'name (?:or service not known|resolution (?:failed|failure))|' +
+        'temporary failure in name resolution|' +
+        'network is unreachable|' +
+        'no route to host|' +
+        'connection (?:timed out|reset|refused)|' +
+        'i/o timeout|' +
+        'TLS handshake timeout|' +
+        'server misbehaving|' +
+        'temporary network failure' +
+        ')'
+}
+
+function Invoke-RcloneTransientRetry {
+    param(
+        [Parameter(Mandatory)]
+        [scriptblock]$Operation,
+
+        [ValidateRange(1, 5)]
+        [int]$MaximumAttempts = 3,
+
+        [ValidateRange(0, 120)]
+        [int]$InitialDelaySeconds = 5
+    )
+
+    $outcome = $null
+    for ($attempt = 1; $attempt -le $MaximumAttempts; $attempt++) {
+        try {
+            $outcome = & $Operation $attempt
+            if ($null -eq $outcome) {
+                throw "The retry operation returned no outcome."
+            }
+        }
+        catch {
+            $message = Protect-DiagnosticText -Text $_.Exception.Message
+            $outcome = [pscustomobject]@{
+                Succeeded = $false
+                Diagnostic = $message
+                State = $message
+            }
+        }
+
+        $succeeded = [bool](Get-ObjectPropertyValue -InputObject $outcome -Name "Succeeded" -DefaultValue $false)
+        if ($succeeded) {
+            return [pscustomobject]@{
+                Attempts = $attempt
+                Outcome = $outcome
+            }
+        }
+
+        $diagnostic = [string](Get-ObjectPropertyValue -InputObject $outcome -Name "Diagnostic" -DefaultValue "")
+        if ($attempt -ge $MaximumAttempts -or -not (Test-RcloneTransientNetworkFailure -Text $diagnostic)) {
+            return [pscustomobject]@{
+                Attempts = $attempt
+                Outcome = $outcome
+            }
+        }
+
+        if ($InitialDelaySeconds -gt 0) {
+            $delay = [Math]::Min(30, $InitialDelaySeconds * [Math]::Pow(2, $attempt - 1))
+            Start-Sleep -Seconds ([int]$delay)
+        }
+    }
+}
+
 function Get-ObjectPropertyValue {
     param(
         [AllowNull()]

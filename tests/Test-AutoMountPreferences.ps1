@@ -115,7 +115,48 @@ try {
     } catch { $incompleteRejected = $_.Exception.Message -like "*every remote*" }
     if (-not $incompleteRejected) { throw "An incomplete current-inventory batch was accepted." }
 
-    "PASS: legacy opt-out, explicit opt-in, Unicode, single and batch editing, new-remote persistence, atomic validation and absent-remote field preservation."
+    foreach ($transientMessage in @(
+        'dial tcp: lookup example.invalid: no such host',
+        'temporary failure in name resolution',
+        'connection timed out',
+        'TLS handshake timeout'
+    )) {
+        if (-not (Test-RcloneTransientNetworkFailure -Text $transientMessage)) {
+            throw "A transient network failure was not classified for retry: $transientMessage"
+        }
+    }
+    foreach ($permanentMessage in @(
+        'invalid_grant: refresh token expired',
+        'directory not found',
+        'access denied'
+    )) {
+        if (Test-RcloneTransientNetworkFailure -Text $permanentMessage) {
+            throw "A permanent failure was incorrectly classified for retry: $permanentMessage"
+        }
+    }
+    $retryAttempts = 0
+    $retryResult = Invoke-RcloneTransientRetry -MaximumAttempts 3 -InitialDelaySeconds 0 -Operation {
+        param($attempt)
+        $script:retryAttempts++
+        if ($attempt -lt 3) {
+            return [pscustomobject]@{Succeeded=$false;Diagnostic='lookup fixture: no such host';State='retry'}
+        }
+        return [pscustomobject]@{Succeeded=$true;Diagnostic='';State='ready'}
+    }
+    if ($retryAttempts -ne 3 -or $retryResult.Attempts -ne 3 -or $retryResult.Outcome.State -ne 'ready') {
+        throw "Transient AutoMount retry did not stop at the first successful attempt."
+    }
+    $permanentAttempts = 0
+    $permanentResult = Invoke-RcloneTransientRetry -MaximumAttempts 3 -InitialDelaySeconds 0 -Operation {
+        param($attempt)
+        $script:permanentAttempts++
+        return [pscustomobject]@{Succeeded=$false;Diagnostic='invalid_grant';State='permanent failure'}
+    }
+    if ($permanentAttempts -ne 1 -or $permanentResult.Attempts -ne 1) {
+        throw "A permanent AutoMount failure was retried."
+    }
+
+    "PASS: preferences, Unicode persistence, atomic validation and bounded transient AutoMount retry."
 } finally {
     if (Test-Path -LiteralPath $file) { [IO.File]::Delete($file) }
     [IO.Directory]::Delete($root)
