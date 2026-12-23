@@ -5,15 +5,40 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#091120">
-<meta name="description" content="Rclone Mission Control is an open-source Windows desktop dashboard for monitoring, diagnosing and recovering Rclone remotes.">
-<meta property="og:title" content="Rclone Mission Control">
-<meta property="og:description" content="Monitor every Rclone remote. Diagnose failures. Recover with confidence.">
+<meta name="description" content="Open-source Windows desktop dashboard to monitor Rclone remotes, diagnose OAuth and mount issues, manage drive mappings and run operator-controlled recovery.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://user-4945.github.io/rclone-mission-control/">
+<meta property="og:site_name" content="Rclone Mission Control">
+<meta property="og:title" content="Rclone Mission Control — Windows Monitoring, Diagnostics &amp; Recovery">
+<meta property="og:description" content="Monitor configured Rclone remotes, investigate failures and launch operator-controlled recovery from a local-first Windows desktop app.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://user-4945.github.io/rclone-mission-control/">
 <meta property="og:image" content="https://user-4945.github.io/rclone-mission-control/screenshots/desktop-dark.png">
+<meta property="og:image:width" content="1269">
+<meta property="og:image:height" content="851">
+<meta property="og:image:alt" content="Rclone Mission Control desktop dashboard showing sample remotes in dark mode">
 <meta name="twitter:card" content="summary_large_image">
-<title>Rclone Mission Control · Windows Cloud Operations</title>
+<meta name="twitter:title" content="Rclone Mission Control — Windows Monitoring, Diagnostics &amp; Recovery">
+<meta name="twitter:description" content="A local-first, open-source Windows operations dashboard for configured Rclone remotes.">
+<meta name="twitter:image" content="https://user-4945.github.io/rclone-mission-control/screenshots/desktop-dark.png">
+<meta name="twitter:image:alt" content="Rclone Mission Control desktop dashboard showing sample remotes in dark mode">
+<title>Rclone Mission Control — Windows Monitoring, Diagnostics &amp; Recovery</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Rclone Mission Control",
+    "description": "Open-source Windows desktop dashboard for monitoring, diagnosing and managing configured Rclone remotes.",
+    "applicationCategory": "UtilitiesApplication",
+    "operatingSystem": "Windows 10, Windows 11",
+    "license": "https://github.com/User-4945/rclone-mission-control/blob/main/LICENSE",
+    "url": "https://user-4945.github.io/rclone-mission-control/",
+    "codeRepository": "https://github.com/User-4945/rclone-mission-control",
+    "downloadUrl": "https://github.com/User-4945/rclone-mission-control/releases/latest",
+    "image": "https://user-4945.github.io/rclone-mission-control/screenshots/desktop-dark.png"
+}
+</script>
 
 <style>
 :root {
@@ -98,24 +123,31 @@ button, a { -webkit-tap-highlight-color: transparent; }
 button:focus-visible, a:focus-visible { outline: 3px solid var(--primary); outline-offset: 4px; }
 .container { width: min(1160px, calc(100% - 40px)); margin-inline: auto; }
 
-.announcement { border-bottom: 1px solid var(--border); color: var(--muted); background: var(--surface-solid); font-size: 13px; }
-.announcement .container { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; text-align: center; }
+.skip-link { position: fixed; top: 10px; left: 10px; z-index: 1000; padding: 10px 14px; border-radius: 9px; color: #fff; background: #075fbf; text-decoration: none; transform: translateY(-160%); }
+.skip-link:focus { transform: translateY(0); }
+
+.announcement { border-bottom: 1px solid var(--border-strong); color: var(--text); background: linear-gradient(90deg, var(--primary-soft), var(--surface-solid), rgba(103, 87, 232, .1)); font-size: 13px; }
+.announcement .container { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 40px; text-align: center; }
+.announcement .container > * { min-width: 0; }
+.announcement-badge { padding: 4px 8px; border-radius: 999px; color: var(--primary); background: var(--surface-solid); font-size: 10px; font-weight: 850; letter-spacing: .08em; text-transform: uppercase; }
 .announcement a { color: var(--primary); font-weight: 700; text-decoration: none; }
+.announcement a:hover { text-decoration: underline; }
 
 nav { position: sticky; top: 0; z-index: 100; border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--surface-solid) 80%, transparent); backdrop-filter: blur(20px) saturate(150%); }
-.nav-inner { display: flex; align-items: center; justify-content: space-between; min-height: 70px; gap: 24px; }
+.nav-inner { display: flex; align-items: center; justify-content: space-between; min-width: 0; min-height: 70px; gap: 24px; }
 .brand { display: inline-flex; align-items: center; gap: 11px; flex: none; font-weight: 750; letter-spacing: -.02em; text-decoration: none; }
 .brand img { width: 38px; height: 38px; filter: drop-shadow(0 8px 14px rgba(16, 87, 156, .18)); }
 .brand-copy { display: grid; line-height: 1.05; }
 .brand-copy small { margin-top: 5px; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
-.nav-links { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.nav-links { display: flex; align-items: center; justify-content: flex-end; min-width: 0; gap: 6px; }
 .nav-links a { padding: 9px 11px; border-radius: 9px; color: var(--muted); font-size: 14px; font-weight: 600; text-decoration: none; }
 .nav-links a:hover { color: var(--text); background: var(--primary-soft); }
 .theme-button { display: inline-flex; align-items: center; justify-content: center; min-width: 104px; padding: 9px 12px; border: 1px solid var(--border); border-radius: 10px; color: var(--text); background: var(--surface-solid); cursor: pointer; font-size: 13px; font-weight: 700; }
 .theme-button:hover { border-color: var(--border-strong); background: var(--surface-subtle); }
 
 .hero { padding: 86px 0 54px; }
-.hero-layout { display: grid; grid-template-columns: minmax(0, 1.03fr) minmax(400px, .97fr); align-items: center; gap: clamp(44px, 6vw, 86px); }
+.hero-layout { display: grid; grid-template-columns: minmax(0, 1.03fr) minmax(400px, .97fr); align-items: center; min-width: 0; gap: clamp(44px, 6vw, 86px); }
+.hero-layout > * { min-width: 0; }
 .hero-copy { max-width: 680px; }
 .eyebrow { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 22px; padding: 8px 13px; border: 1px solid rgba(8, 107, 220, .16); border-radius: 999px; color: var(--primary); background: var(--primary-soft); font-size: 13px; font-weight: 750; }
 h1 { margin: 0; font-size: clamp(43px, 5.6vw, 70px); line-height: 1.04; letter-spacing: -.055em; }
@@ -132,7 +164,7 @@ h1 { margin: 0; font-size: clamp(43px, 5.6vw, 70px); line-height: 1.04; letter-s
 .platform-row { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 20px; }
 .platform-chip { display: inline-flex; align-items: center; gap: 7px; padding: 7px 10px; border: 1px solid var(--border); border-radius: 999px; color: var(--muted); background: var(--surface); font-size: 12px; font-weight: 650; }
 
-.hero-preview { position: relative; overflow: hidden; border: 1px solid var(--border-strong); border-radius: 24px; background: var(--surface-solid); box-shadow: var(--shadow); transform: perspective(1200px) rotateY(-2deg) rotateX(1deg); }
+.hero-preview { position: relative; width: 100%; min-width: 0; overflow: hidden; border: 1px solid var(--border-strong); border-radius: 24px; background: var(--surface-solid); box-shadow: var(--shadow); transform: perspective(1200px) rotateY(-2deg) rotateX(1deg); }
 .hero-preview::before { position: absolute; inset: -1px; z-index: -1; border-radius: inherit; content: ""; background: linear-gradient(145deg, rgba(56, 164, 255, .55), transparent 35%, rgba(112, 91, 242, .35)); }
 .preview-titlebar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 15px 18px; border-bottom: 1px solid var(--border); background: var(--surface); font-size: 12px; }
 .preview-brand { display: flex; align-items: center; gap: 9px; font-weight: 750; }
@@ -146,7 +178,7 @@ h1 { margin: 0; font-size: clamp(43px, 5.6vw, 70px); line-height: 1.04; letter-s
 .signal { padding: 14px; border: 1px solid var(--border); border-radius: 13px; background: var(--surface-subtle); }
 .signal strong { display: block; margin-bottom: 3px; font-size: 21px; }
 .signal span { color: var(--muted); font-size: 11px; }
-.remote-signal { display: grid; grid-template-columns: auto 1fr auto; gap: 11px; align-items: center; margin-top: 11px; padding: 13px 14px; border: 1px solid var(--border); border-radius: 13px; }
+.remote-signal { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 11px; align-items: center; min-width: 0; margin-top: 11px; padding: 13px 14px; border: 1px solid var(--border); border-radius: 13px; }
 .remote-icon { display: grid; width: 31px; height: 31px; place-items: center; border-radius: 9px; background: var(--primary-soft); font-size: 15px; }
 .remote-signal small { color: var(--muted); }
 .remote-signal b { color: var(--success); font-size: 11px; text-transform: uppercase; }
@@ -176,6 +208,12 @@ section { padding: 76px 0; }
 .screenshot-frame { padding: 14px; background: var(--surface-subtle); }
 .screenshot-frame img { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 12px; }
 .caption { margin: 14px 0 0; color: var(--muted); font-size: 13px; text-align: center; }
+.screenshot-details { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; max-width: 1050px; margin: 22px auto 0; }
+.detail-shot { margin: 0; overflow: hidden; }
+.detail-shot img { display: block; width: 100%; aspect-ratio: 1.7; object-fit: cover; object-position: top; border-bottom: 1px solid var(--border); background: var(--surface-subtle); }
+.detail-shot figcaption { padding: 17px 18px 19px; }
+.detail-shot strong { display: block; margin-bottom: 5px; font-size: 14px; }
+.detail-shot span { color: var(--muted); font-size: 12px; line-height: 1.55; }
 
 .feature-grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 18px; }
 .feature { grid-column: span 4; padding: 26px; transition: transform .18s ease, border-color .18s ease; }
@@ -204,7 +242,12 @@ section { padding: 76px 0; }
 .release-points li { display: flex; gap: 9px; color: var(--muted); font-size: 13px; }
 .release-points li::before { color: var(--success); content: "✓"; font-weight: 900; }
 .release-card .buttons { margin-top: auto; }
-.release-note { max-width: 980px; margin: 18px auto 0; padding: 18px 20px; border: 1px solid rgba(215, 128, 12, .23); border-radius: 14px; color: var(--muted); background: var(--warning-soft); font-size: 13px; line-height: 1.6; }
+.release-meta { min-height: 19px; margin: 5px 0 0 !important; color: var(--muted); font-size: 12px; }
+.release-status { max-width: 980px; min-height: 20px; margin: 14px auto 0; color: var(--muted); font-size: 12px; text-align: center; }
+.release-note { max-width: 980px; margin: 18px auto 0; padding: 18px 20px; border: 1px solid rgba(215, 128, 12, .28); border-radius: 14px; color: var(--text); background: var(--warning-soft); font-size: 13px; line-height: 1.65; }
+.release-note span { color: var(--muted); }
+.trust-row { display: flex; justify-content: center; gap: 8px 18px; flex-wrap: wrap; max-width: 980px; margin: 16px auto 0; color: var(--muted); font-size: 12px; }
+.trust-row span { display: inline-flex; align-items: center; gap: 6px; }
 
 .safety-grid { display: grid; grid-template-columns: .85fr 1.15fr; gap: 22px; align-items: stretch; }
 .safety-intro { padding: 32px; color: #fff; background: linear-gradient(145deg, #0b6cd8, #3549ae 65%, #6456d8); }
@@ -238,6 +281,7 @@ footer { border-top: 1px solid var(--border); background: color-mix(in srgb, var
     .hero-copy { max-width: 760px; }
     .hero-preview { max-width: 680px; transform: none; }
     .proof-grid { grid-template-columns: repeat(2, 1fr); }
+    .screenshot-details { grid-template-columns: 1fr; }
     .feature, .feature:nth-child(1), .feature:nth-child(2) { grid-column: span 6; }
     .safety-grid { grid-template-columns: 1fr; }
 }
@@ -247,7 +291,7 @@ footer { border-top: 1px solid var(--border); background: color-mix(in srgb, var
     .announcement .container { flex-wrap: wrap; gap: 2px 7px; padding-block: 7px; line-height: 1.4; }
     .announcement a { white-space: nowrap; }
     .nav-inner { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 9px; padding: 12px 0; }
-    .nav-links { grid-column: 1 / -1; grid-row: 2; width: 100%; justify-content: flex-start; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+    .nav-links { grid-column: 1 / -1; grid-row: 2; width: 100%; max-width: 100%; justify-content: flex-start; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
     .nav-links::-webkit-scrollbar { display: none; }
     .nav-links a { white-space: nowrap; }
     .theme-button { grid-column: 2; grid-row: 1; min-width: 96px; margin-left: auto; }
@@ -263,6 +307,7 @@ footer { border-top: 1px solid var(--border); background: color-mix(in srgb, var
     h1 { font-size: 43px; }
     section { padding: 58px 0; }
     .buttons, .buttons .btn { width: 100%; }
+    .preview-titlebar { flex-wrap: wrap; }
     .signal-grid { grid-template-columns: 1fr; }
     .proof-grid { grid-template-columns: 1fr; }
     .feature, .feature:nth-child(1), .feature:nth-child(2) { grid-column: 1 / -1; }
@@ -280,8 +325,9 @@ footer { border-top: 1px solid var(--border); background: color-mix(in srgb, var
 </head>
 
 <body>
-<div class="announcement">
-    <div class="container"><span aria-hidden="true">🛠️</span><span><strong>Installer hotfix available:</strong> v0.1.9-alpha.1 restores the complete setup payload.</span><a href="https://github.com/User-4945/rclone-mission-control/releases/tag/v0.1.9-alpha.1">Release notes →</a></div>
+<a class="skip-link" href="#main-content">Skip to main content</a>
+<div class="announcement" role="status" aria-live="polite">
+    <div class="container"><span class="announcement-badge">Release update</span><span id="announcementText">Stable and preview downloads are available on GitHub.</span><a id="announcementLink" href="https://github.com/User-4945/rclone-mission-control/releases">View releases →</a></div>
 </div>
 
 <nav aria-label="Primary navigation">
@@ -292,14 +338,14 @@ footer { border-top: 1px solid var(--border); background: color-mix(in srgb, var
     </div>
 </nav>
 
-<main>
+<main id="main-content">
 <section class="hero" id="home">
     <div class="container hero-layout">
         <div class="hero-copy">
             <div class="eyebrow"><span aria-hidden="true">🛰️</span> Open-source Windows operations console</div>
             <h1>Your Rclone fleet.<br><span class="gradient">Visible. Recoverable.</span></h1>
             <p class="subtitle">Monitor every configured remote, understand failures, manage Windows drive mappings and launch recovery workflows from one native desktop app.</p>
-            <div class="buttons"><a class="btn btn-primary" href="https://github.com/User-4945/rclone-mission-control/releases/latest"><span aria-hidden="true">⬇️</span> Download stable</a><a class="btn btn-secondary" href="https://github.com/User-4945/rclone-mission-control/releases/tag/v0.1.9-alpha.1"><span aria-hidden="true">🧪</span> Try alpha.1</a></div>
+            <div class="buttons"><a class="btn btn-primary" id="heroStableLink" href="https://github.com/User-4945/rclone-mission-control/releases/latest"><span aria-hidden="true">⬇️</span> Download stable</a><a class="btn btn-secondary" id="heroPreviewLink" href="https://github.com/User-4945/rclone-mission-control/releases"><span aria-hidden="true">🧪</span> Latest prerelease</a></div>
             <div class="platform-row" aria-label="Project requirements and licence"><span class="platform-chip"><span aria-hidden="true">🪟</span> Windows 10/11</span><span class="platform-chip"><span aria-hidden="true">🔗</span> Existing Rclone install</span><span class="platform-chip"><span aria-hidden="true">🌐</span> Provider-neutral</span><span class="platform-chip"><span aria-hidden="true">📜</span> MIT licensed</span></div>
         </div>
         <div class="hero-preview" aria-label="Sample Mission Control health overview">
@@ -314,8 +360,12 @@ footer { border-top: 1px solid var(--border); background: color-mix(in srgb, var
 <section id="screenshots">
     <div class="container">
         <div class="section-heading"><span class="section-kicker">Desktop experience</span><h2>A calmer view of every cloud</h2><p>A native Windows shell around a focused operations dashboard, shown here with sanitised sample remotes.</p></div>
-        <div class="card screenshot-shell"><div class="screenshot-toolbar"><div class="screenshot-label"><span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span> Rclone Mission Control</div><div class="screenshot-tabs" role="tablist" aria-label="Screenshot appearance"><button class="screenshot-tab" type="button" role="tab" aria-selected="true" data-screenshot="light">☀️ Light</button><button class="screenshot-tab" type="button" role="tab" aria-selected="false" data-screenshot="dark">🌙 Dark</button></div></div><div class="screenshot-frame"><img id="desktopScreenshot" src="screenshots/desktop-light.png" alt="Rclone Mission Control desktop dashboard in light mode" loading="lazy"></div></div>
+        <div class="card screenshot-shell"><div class="screenshot-toolbar"><div class="screenshot-label"><span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span> Rclone Mission Control</div><div class="screenshot-tabs" role="tablist" aria-label="Screenshot appearance"><button class="screenshot-tab" id="lightScreenshotTab" type="button" role="tab" aria-controls="desktopScreenshotPanel" aria-selected="true" tabindex="0" data-screenshot="light">☀️ Light</button><button class="screenshot-tab" id="darkScreenshotTab" type="button" role="tab" aria-controls="desktopScreenshotPanel" aria-selected="false" tabindex="-1" data-screenshot="dark">🌙 Dark</button></div></div><div class="screenshot-frame" id="desktopScreenshotPanel" role="tabpanel" aria-labelledby="lightScreenshotTab"><img id="desktopScreenshot" src="screenshots/desktop-light.png" alt="Rclone Mission Control Remotes dashboard with synthetic remotes in light mode" width="1269" height="851" loading="lazy" decoding="async"></div></div>
         <p class="caption">✨ Screenshots contain sample names and synthetic storage data—never personal remotes.</p>
+        <div class="screenshot-details">
+            <figure class="card detail-shot"><img src="screenshots/incident-drawer.png" alt="Dark-mode Remote Operations panel explaining an expired OAuth token for the sample remote Box Work" width="1360" height="894" loading="lazy" decoding="async"><figcaption><strong>Evidence-led diagnostics</strong><span>Review a concise problem summary, impact and suggested operator action before starting recovery.</span></figcaption></figure>
+            <figure class="card detail-shot"><img src="screenshots/recovery-result.png" alt="Needs attention panel showing one sample OAuth incident and one separately verified recovery" width="1406" height="466" loading="lazy" decoding="async"><figcaption><strong>Recovery remains explicit</strong><span>Active incidents and verified recovery outcomes stay distinct, using synthetic sample data here.</span></figcaption></figure>
+        </div>
     </div>
 </section>
 
@@ -343,20 +393,22 @@ footer { border-top: 1px solid var(--border); background: color-mix(in srgb, var
     <div class="container">
         <div class="section-heading"><span class="section-kicker">Choose your channel</span><h2>Download Mission Control</h2><p>Use stable for the safest experience, or preview the newest desktop and mapping improvements.</p></div>
         <div class="download-grid">
-            <article class="card release-card featured"><span class="release-type"><span aria-hidden="true">✅</span> Latest stable</span><h3>v0.1.2</h3><p>The recommended release for normal use.</p><ul class="release-points"><li>Windows setup EXE</li><li>Optional ZIP package</li><li>Preserves existing Rclone configuration</li></ul><div class="buttons"><a class="btn btn-primary btn-small" href="https://github.com/User-4945/rclone-mission-control/releases/latest">⬇️ Get stable</a><a class="btn btn-secondary btn-small" href="https://github.com/User-4945/rclone-mission-control/releases/tag/v0.1.2">Notes</a></div></article>
-            <article class="card release-card"><span class="release-type preview"><span aria-hidden="true">🧪</span> Development preview</span><h3>v0.1.9-alpha.1</h3><p>The Fluent UI and all-remotes mapping preview with the corrected setup payload.</p><ul class="release-points"><li>Complete installer payload</li><li>Inline drive-letter controls</li><li>Verified in-app updates</li></ul><div class="buttons"><a class="btn btn-primary btn-small" href="https://github.com/User-4945/rclone-mission-control/releases/download/v0.1.9-alpha.1/Rclone-Mission-Control-v0.1.9-alpha.1-Setup.exe">⬇️ Get alpha.1</a><a class="btn btn-secondary btn-small" href="https://github.com/User-4945/rclone-mission-control/releases/tag/v0.1.9-alpha.1">Notes</a></div></article>
+            <article class="card release-card featured"><span class="release-type"><span aria-hidden="true">✅</span> Latest stable</span><h3 id="stableVersion">Latest stable release</h3><p>The recommended release channel for normal use.</p><p class="release-meta" id="stablePublished">Resolving the verified release from GitHub…</p><ul class="release-points"><li>Windows setup EXE</li><li>Optional ZIP package</li><li>Preserves existing Rclone configuration</li></ul><div class="buttons"><a class="btn btn-primary btn-small" id="stableDownload" href="https://github.com/User-4945/rclone-mission-control/releases/latest">⬇️ View stable</a><a class="btn btn-secondary btn-small" id="stableNotes" href="https://github.com/User-4945/rclone-mission-control/releases/latest">Release notes</a><a class="btn btn-secondary btn-small" id="stableZip" href="https://github.com/User-4945/rclone-mission-control/releases">ZIP option</a></div></article>
+            <article class="card release-card"><span class="release-type preview"><span aria-hidden="true">🧪</span> Latest prerelease</span><h3 id="previewVersion">Latest development preview</h3><p>Try newer desktop, diagnostics and mapping improvements before stable promotion.</p><p class="release-meta" id="previewPublished">Resolving the verified prerelease from GitHub…</p><ul class="release-points"><li>Windows setup EXE</li><li>Optional ZIP package</li><li>Published as a GitHub prerelease</li></ul><div class="buttons"><a class="btn btn-primary btn-small" id="previewDownload" href="https://github.com/User-4945/rclone-mission-control/releases">⬇️ View prereleases</a><a class="btn btn-secondary btn-small" id="previewNotes" href="https://github.com/User-4945/rclone-mission-control/releases">Release notes</a><a class="btn btn-secondary btn-small" id="previewZip" href="https://github.com/User-4945/rclone-mission-control/releases">ZIP option</a></div></article>
         </div>
-        <div class="release-note"><strong>⚠️ Before installing:</strong> Rclone must already be installed and configured. The installer is currently unsigned, so Windows may display a SmartScreen prompt. Drive mounting additionally requires WinFsp; monitoring does not.</div>
+        <p class="release-status" id="releaseStatus" aria-live="polite">Release links fall back safely to GitHub if live version lookup is unavailable.</p>
+        <div class="release-note"><strong>⚠️ Requires an existing Rclone installation.</strong> <span>Rclone Mission Control is an independent project and is not affiliated with Rclone. Installers are currently unsigned, so Windows may display a SmartScreen prompt. Drive mounting additionally requires WinFsp; monitoring does not.</span></div>
+        <div class="trust-row" aria-label="Project trust information"><span>📜 Open-source MIT licence</span><span>🪟 Windows 10/11</span><span>🏠 Local-first architecture</span><span>🧑‍✈️ Operator-controlled recovery</span></div>
     </div>
 </section>
 
 <section id="safety"><div class="container safety-grid"><div class="card safety-intro"><span class="section-kicker">Safety by design</span><h2>Your Rclone installation stays yours.</h2><p>Mission Control is a companion application. Its packages do not include Rclone, cloud credentials or your live configuration.</p></div><div class="safety-list"><div class="safety-item"><span class="emoji" aria-hidden="true">🚫</span><strong>No bundled Rclone binary</strong><span>Point setup to an existing installation; Mission Control never replaces it.</span></div><div class="safety-item"><span class="emoji" aria-hidden="true">🔒</span><strong>No credentials in releases</strong><span>Published packages exclude rclone.conf, tokens, logs and runtime snapshots.</span></div><div class="safety-item"><span class="emoji" aria-hidden="true">💾</span><strong>Upgrade-safe preferences</strong><span>Saved mappings, settings and operational history are preserved during updates.</span></div><div class="safety-item"><span class="emoji" aria-hidden="true">🧑‍✈️</span><strong>Operator-approved recovery</strong><span>Health checks observe. Recovery actions happen only when you request them.</span></div></div></div></section>
 
-<section class="cta"><div class="container cta-card"><div><h2>Help guide the next mission 🚀</h2><p>Report a bug, propose a diagnostic workflow or contribute a focused improvement.</p></div><div class="buttons"><a class="btn btn-primary" href="https://github.com/User-4945/rclone-mission-control/issues">🐛 Report an issue</a><a class="btn btn-secondary" href="https://github.com/User-4945/rclone-mission-control/discussions">💬 Join discussions</a></div></div></section>
+<section class="cta"><div class="container cta-card"><div><h2>Help guide the next mission 🚀</h2><p>Report a bug, request a focused improvement or explore the source and documentation.</p></div><div class="buttons"><a class="btn btn-primary" href="https://github.com/User-4945/rclone-mission-control/issues/new?title=Bug%3A%20">🐛 Report an issue</a><a class="btn btn-secondary" href="https://github.com/User-4945/rclone-mission-control/issues/new?title=Feature%20request%3A%20">✨ Request a feature</a></div></div></section>
 </main>
 
 <footer>
-    <div class="container footer-grid"><div class="footer-about"><div class="footer-brand"><img src="favicon.svg" alt="">Rclone Mission Control</div><p class="footer-copy">An open-source Windows monitoring, diagnostics and recovery companion for Rclone. Independent from the official Rclone project.</p></div><div class="footer-column"><strong>Project</strong><a href="https://github.com/User-4945/rclone-mission-control">⌨️ Source code</a><a href="https://github.com/User-4945/rclone-mission-control/releases">📦 All releases</a><a href="https://github.com/User-4945/rclone-mission-control/issues">🐛 Issues</a></div><div class="footer-column"><strong>Documentation</strong><a href="https://github.com/User-4945/rclone-mission-control#download-and-install">🧭 Get started</a><a href="https://github.com/User-4945/rclone-mission-control/blob/main/PRIVACY.md">🔐 Privacy</a><a href="https://github.com/User-4945/rclone-mission-control/blob/main/SECURITY.md">🛡️ Security</a><a href="https://github.com/User-4945/rclone-mission-control/blob/main/CODE_SIGNING_POLICY.md">✍️ Code signing</a><a href="https://github.com/User-4945/rclone-mission-control/blob/main/THIRD-PARTY-NOTICES.md">🧩 Third-party notices</a><a href="https://github.com/User-4945/rclone-mission-control/blob/main/LICENSE">📜 MIT licence</a></div></div>
+    <div class="container footer-grid"><div class="footer-about"><div class="footer-brand"><img src="favicon.svg" alt="">Rclone Mission Control</div><p class="footer-copy">An open-source, local-first Windows monitoring, diagnostics and recovery companion for Rclone. Independent from the official Rclone project.</p></div><div class="footer-column"><strong>Project</strong><a href="https://github.com/User-4945/rclone-mission-control">⌨️ View source on GitHub</a><a href="https://github.com/User-4945/rclone-mission-control/releases">📦 View releases</a><a href="https://github.com/User-4945/rclone-mission-control/issues">🐛 Report an issue</a><a href="https://github.com/User-4945/rclone-mission-control/issues/new?title=Feature%20request%3A%20">✨ Request a feature</a></div><div class="footer-column"><strong>Documentation</strong><a href="https://github.com/User-4945/rclone-mission-control#download-and-install">🧭 Read documentation</a><a href="https://github.com/User-4945/rclone-mission-control/blob/main/PRIVACY.md">🔐 Privacy</a><a href="https://github.com/User-4945/rclone-mission-control/blob/main/SECURITY.md">🛡️ Security</a><a href="https://github.com/User-4945/rclone-mission-control/blob/main/CODE_SIGNING_POLICY.md">✍️ Code signing</a><a href="https://github.com/User-4945/rclone-mission-control/blob/main/THIRD-PARTY-NOTICES.md">🧩 Third-party notices</a><a href="https://github.com/User-4945/rclone-mission-control/blob/main/LICENSE">📜 MIT licence</a></div></div>
     <div class="container footer-bottom">Built for Rclone operators with ☁️, diagnostics and a healthy respect for backups.</div>
 </footer>
 
@@ -368,7 +420,8 @@ footer { border-top: 1px solid var(--border); background: color-mix(in srgb, var
     const colourScheme = window.matchMedia("(prefers-color-scheme: dark)");
     const themeOrder = ["system", "light", "dark"];
     const themeLabels = { system: "🖥️ System", light: "☀️ Light", dark: "🌙 Dark" };
-    let selectedTheme = localStorage.getItem("mission-control-site-theme");
+    let selectedTheme = "system";
+    try { selectedTheme = localStorage.getItem("mission-control-site-theme") || "system"; } catch (_) { /* Storage may be unavailable. */ }
     if (!themeOrder.includes(selectedTheme)) selectedTheme = "system";
 
     function applyTheme() {
@@ -381,21 +434,115 @@ footer { border-top: 1px solid var(--border); background: color-mix(in srgb, var
     themeButton.addEventListener("click", function () {
         const index = themeOrder.indexOf(selectedTheme);
         selectedTheme = themeOrder[(index + 1) % themeOrder.length];
-        localStorage.setItem("mission-control-site-theme", selectedTheme);
+        try { localStorage.setItem("mission-control-site-theme", selectedTheme); } catch (_) { /* Keep the in-memory choice. */ }
         applyTheme();
     });
-    colourScheme.addEventListener("change", function () { if (selectedTheme === "system") applyTheme(); });
+    const handleSystemTheme = function () { if (selectedTheme === "system") applyTheme(); };
+    if (colourScheme.addEventListener) colourScheme.addEventListener("change", handleSystemTheme);
+    else if (colourScheme.addListener) colourScheme.addListener(handleSystemTheme);
 
     const screenshot = document.getElementById("desktopScreenshot");
-    document.querySelectorAll("[data-screenshot]").forEach(function (tab) {
+    const screenshotPanel = document.getElementById("desktopScreenshotPanel");
+    const screenshotTabs = Array.from(document.querySelectorAll("[data-screenshot]"));
+    function selectScreenshot(tab, moveFocus) {
+        const mode = tab.dataset.screenshot;
+        screenshotTabs.forEach(function (candidate) {
+            const selected = candidate === tab;
+            candidate.setAttribute("aria-selected", String(selected));
+            candidate.setAttribute("tabindex", selected ? "0" : "-1");
+        });
+        screenshot.src = "screenshots/desktop-" + mode + ".png";
+        screenshot.alt = "Rclone Mission Control Remotes dashboard with synthetic remotes in " + mode + " mode";
+        screenshotPanel.setAttribute("aria-labelledby", tab.id);
+        if (moveFocus) tab.focus();
+    }
+    screenshotTabs.forEach(function (tab, index) {
         tab.addEventListener("click", function () {
-            const mode = tab.dataset.screenshot;
-            document.querySelectorAll("[data-screenshot]").forEach(function (candidate) { candidate.setAttribute("aria-selected", String(candidate === tab)); });
-            screenshot.src = "screenshots/desktop-" + mode + ".png";
-            screenshot.alt = "Rclone Mission Control desktop dashboard in " + mode + " mode";
+            selectScreenshot(tab, false);
+        });
+        tab.addEventListener("keydown", function (event) {
+            let nextIndex = index;
+            if (event.key === "ArrowRight") nextIndex = (index + 1) % screenshotTabs.length;
+            else if (event.key === "ArrowLeft") nextIndex = (index - 1 + screenshotTabs.length) % screenshotTabs.length;
+            else if (event.key === "Home") nextIndex = 0;
+            else if (event.key === "End") nextIndex = screenshotTabs.length - 1;
+            else return;
+            event.preventDefault();
+            selectScreenshot(screenshotTabs[nextIndex], true);
         });
     });
+
+    const releaseElements = {
+        stable: {
+            version: document.getElementById("stableVersion"),
+            published: document.getElementById("stablePublished"),
+            download: document.getElementById("stableDownload"),
+            notes: document.getElementById("stableNotes"),
+            zip: document.getElementById("stableZip")
+        },
+        preview: {
+            version: document.getElementById("previewVersion"),
+            published: document.getElementById("previewPublished"),
+            download: document.getElementById("previewDownload"),
+            notes: document.getElementById("previewNotes"),
+            zip: document.getElementById("previewZip")
+        }
+    };
+
+    function releaseAsset(release, pattern) {
+        return (release.assets || []).find(function (asset) { return pattern.test(asset.name); });
+    }
+
+    function applyRelease(channel, release) {
+        const elements = releaseElements[channel];
+        const installer = releaseAsset(release, /-Setup\.exe$/i);
+        const zip = releaseAsset(release, /\.zip$/i);
+        const published = new Date(release.published_at);
+        elements.version.textContent = release.tag_name;
+        elements.published.textContent = "Verified from GitHub Releases · Published " +
+            published.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+        elements.notes.href = release.html_url;
+        elements.download.href = installer ? installer.browser_download_url : release.html_url;
+        elements.download.textContent = installer ? "⬇️ Download " + release.tag_name : "View " + release.tag_name;
+        elements.zip.href = zip ? zip.browser_download_url : release.html_url;
+        elements.zip.textContent = zip ? "ZIP option" : "Release assets";
+    }
+
+    async function loadReleaseChannels() {
+        const apiRoot = "https://api.github.com/repos/User-4945/rclone-mission-control/releases";
+        try {
+            const responses = await Promise.all([
+                fetch(apiRoot + "/latest", { headers: { Accept: "application/vnd.github+json" } }),
+                fetch(apiRoot + "?per_page=20", { headers: { Accept: "application/vnd.github+json" } })
+            ]);
+            if (!responses.every(function (response) { return response.ok; })) throw new Error("GitHub release lookup failed");
+            const stable = await responses[0].json();
+            const releases = await responses[1].json();
+            const preview = releases
+                .filter(function (release) { return !release.draft && release.prerelease && release.published_at; })
+                .sort(function (left, right) { return new Date(right.published_at) - new Date(left.published_at); })[0];
+            if (!stable || stable.draft || stable.prerelease || !preview) throw new Error("Release channels were incomplete");
+
+            applyRelease("stable", stable);
+            applyRelease("preview", preview);
+            document.getElementById("heroStableLink").href = releaseElements.stable.download.href;
+            document.getElementById("heroStableLink").lastChild.textContent = " Download " + stable.tag_name;
+            document.getElementById("heroPreviewLink").href = preview.html_url;
+            document.getElementById("heroPreviewLink").lastChild.textContent = " Try " + preview.tag_name;
+            document.getElementById("announcementText").textContent = "Latest prerelease: " + preview.tag_name + " is available for testing.";
+            document.getElementById("announcementLink").href = preview.html_url;
+            document.getElementById("announcementLink").textContent = "Read release notes →";
+            document.getElementById("releaseStatus").textContent = "Stable and prerelease versions verified from GitHub Releases.";
+        }
+        catch (_) {
+            document.getElementById("releaseStatus").textContent = "Live version lookup is unavailable. The buttons still open the official GitHub Releases pages.";
+        }
+    }
+
+    const darkScreenshot = new Image();
+    darkScreenshot.src = "screenshots/desktop-dark.png";
     applyTheme();
+    loadReleaseChannels();
 })();
 </script>
 </body>
