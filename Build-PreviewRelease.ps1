@@ -88,6 +88,7 @@ $allowList = @(
     "Start-MissionControl.bat",
     "Start-MissionControl.ps1",
     "start-api-hidden.vbs",
+    "start-signin-hidden.vbs",
     "start-api.ps1",
     "THIRD-PARTY-NOTICES.md",
     "docs\release-notes-v0.1.0-preview.md",

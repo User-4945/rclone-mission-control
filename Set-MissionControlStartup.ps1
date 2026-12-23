@@ -125,6 +125,7 @@ if ($Action -eq "Status") {
     return [pscustomobject]@{
         Enabled = $exists
         Path = $path
+        Target = $properties[0]
         Arguments = $properties[1]
         LegacyShortcutDetected = $legacyExists
         LegacyShortcutOwned = $legacyOwned
@@ -144,6 +145,8 @@ if ($legacyExists -and -not $legacyOwned) {
 }
 $script = Join-Path $PSScriptRoot "Invoke-MissionControlSignIn.ps1"
 if (-not (Test-Path -LiteralPath $script -PathType Leaf)) {throw "Sign-in script missing."}
+$hiddenLauncher = Join-Path $PSScriptRoot "start-signin-hidden.vbs"
+if (-not (Test-Path -LiteralPath $hiddenLauncher -PathType Leaf)) {throw "Hidden sign-in launcher missing."}
 $legacyBackupPath = $null
 $legacyMoved = $false
 $shortcutWriteAttempted = $false
@@ -167,11 +170,11 @@ try {
         if ($LaunchDesktop) {$flags += "-LaunchDesktop"}
         if ($MountDrives) {$flags += "-MountDrives"}
         if ($Minimized) {$flags += "-Minimized"}
-        $arguments = '-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + $script + '" ' + ($flags -join " ")
+        $arguments = '//B //Nologo "' + $hiddenLauncher + '" ' + ($flags -join " ")
         $shortcutWriteAttempted = $true
         [MissionControlStartup.ShellLink]::Write(
             $path,
-            (Join-Path $env:SystemRoot "System32\WindowsPowerShell\v1.0\powershell.exe"),
+            (Join-Path $env:SystemRoot "System32\wscript.exe"),
             $arguments,
             $PSScriptRoot,
             $identity,

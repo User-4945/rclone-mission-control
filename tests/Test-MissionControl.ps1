@@ -67,6 +67,7 @@ function New-FixtureProject {
         "start-api.ps1",
         "Set-MissionControlStartup.ps1",
         "Invoke-MissionControlSignIn.ps1",
+        "start-signin-hidden.vbs",
         "mission-control.ico",
         "mount-clouds.ps1",
         "oauth-repair.ps1",

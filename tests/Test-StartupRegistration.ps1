@@ -10,14 +10,18 @@ $fixtureRoot = Join-Path ([IO.Path]::GetTempPath()) ("MissionControl-Startup-" +
 try {
     & $startupManager -Action Enable -LaunchDesktop -StartupDirectory $fixtureRoot -Confirm:$false
     $status = & $startupManager -Action Status -StartupDirectory $fixtureRoot
-    if (-not $status.Enabled -or $status.Arguments -notmatch '(?:^|\s)-LaunchDesktop(?:\s|$)' -or
+    if (-not $status.Enabled -or [IO.Path]::GetFileName($status.Target) -ine "wscript.exe" -or
+        $status.Arguments -notmatch '(?i)start-signin-hidden\.vbs' -or
+        $status.Arguments -notmatch '(?:^|\s)-LaunchDesktop(?:\s|$)' -or
         $status.Arguments -match '(?:^|\s)-MountDrives(?:\s|$)') {
         throw "Desktop-only Startup Apps registration was not saved correctly."
     }
 
     & $startupManager -Action Enable -LaunchDesktop -MountDrives -StartupDirectory $fixtureRoot -Confirm:$false
     $status = & $startupManager -Action Status -StartupDirectory $fixtureRoot
-    if ($status.Arguments -notmatch '(?:^|\s)-MountDrives(?:\s|$)') {
+    if ([IO.Path]::GetFileName($status.Target) -ine "wscript.exe" -or
+        $status.Arguments -notmatch '(?i)start-signin-hidden\.vbs' -or
+        $status.Arguments -notmatch '(?:^|\s)-MountDrives(?:\s|$)') {
         throw "The existing Startup Apps entry was not updated for AutoMount."
     }
 

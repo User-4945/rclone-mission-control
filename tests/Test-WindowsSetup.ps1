@@ -254,6 +254,8 @@ try {
     $startupStatus = & (Join-Path $InstallRoot "Set-MissionControlStartup.ps1") `
         -Action Status -StartupDirectory $StartupRoot
     Assert-True ($startupStatus.Enabled -and
+        [IO.Path]::GetFileName($startupStatus.Target) -ieq "wscript.exe" -and
+        $startupStatus.Arguments -match '(?i)start-signin-hidden\.vbs' -and
         $startupStatus.Arguments -match '(?:^|\s)-LaunchDesktop(?:\s|$)' -and
         $startupStatus.Arguments -notmatch '(?:^|\s)-MountDrives(?:\s|$)') `
         "Setup did not create the expected owned desktop-only Startup Apps entry."
