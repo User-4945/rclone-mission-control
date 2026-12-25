@@ -55,7 +55,7 @@ try {
     }
 
     $currentState = if (Test-Path -LiteralPath $RecoveryStateFile -PathType Leaf) {
-        Get-Content -LiteralPath $RecoveryStateFile -Raw | ConvertFrom-Json -ErrorAction Stop
+        Get-Content -LiteralPath $RecoveryStateFile -Raw -Encoding UTF8 | ConvertFrom-Json -ErrorAction Stop
     }
     else {
         $null
@@ -227,7 +227,7 @@ try {
     if (-not (Test-Path -LiteralPath $statusPath -PathType Leaf)) {
         throw "The health check did not produce a status snapshot."
     }
-    $freshStatus = Get-Content -LiteralPath $statusPath -Raw | ConvertFrom-Json -ErrorAction Stop
+    $freshStatus = Get-Content -LiteralPath $statusPath -Raw -Encoding UTF8 | ConvertFrom-Json -ErrorAction Stop
     $expectedRemotes = @($RemoteDefinitions | Where-Object { $MountsByRemote.ContainsKey($_.Name) })
     $verificationFailures = [System.Collections.Generic.List[string]]::new()
     foreach ($remote in $expectedRemotes) {

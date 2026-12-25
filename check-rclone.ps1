@@ -48,7 +48,7 @@ $PreviousActivity = @(Get-ObjectPropertyValue -InputObject $PreviousStatus -Name
 
 $activeRecovery = if (Test-Path -LiteralPath $RecoveryStateFile -PathType Leaf) {
     try {
-        Get-Content -LiteralPath $RecoveryStateFile -Raw | ConvertFrom-Json -ErrorAction Stop
+        Get-Content -LiteralPath $RecoveryStateFile -Raw -Encoding UTF8 | ConvertFrom-Json -ErrorAction Stop
     }
     catch {
         $null
@@ -123,7 +123,7 @@ if ($RemoteDiscoveryError) {
         logAnalysis = $PreviousStatusLogAnalysis
         activity = $previousActivity
         recovery = if (Test-Path -LiteralPath $RecoveryStateFile -PathType Leaf) {
-            Get-Content -LiteralPath $RecoveryStateFile -Raw | ConvertFrom-Json -ErrorAction SilentlyContinue
+            Get-Content -LiteralPath $RecoveryStateFile -Raw -Encoding UTF8 | ConvertFrom-Json -ErrorAction SilentlyContinue
         }
         else {
             $null
@@ -1106,7 +1106,7 @@ $DashboardData = [ordered]@{
     activity = $Activity
     recovery = if (Test-Path -LiteralPath $RecoveryStateFile -PathType Leaf) {
         try {
-            Get-Content -LiteralPath $RecoveryStateFile -Raw | ConvertFrom-Json -ErrorAction Stop
+            Get-Content -LiteralPath $RecoveryStateFile -Raw -Encoding UTF8 | ConvertFrom-Json -ErrorAction Stop
         }
         catch {
             Write-Warning "Could not read recovery state."
@@ -1137,7 +1137,7 @@ if (-not $NoUi) {
 
     if (Test-Path -LiteralPath $NotificationStateFile -PathType Leaf) {
         try {
-            $PreviousFingerprint = (Get-Content -LiteralPath $NotificationStateFile -Raw | ConvertFrom-Json).fingerprint
+            $PreviousFingerprint = (Get-Content -LiteralPath $NotificationStateFile -Raw -Encoding UTF8 | ConvertFrom-Json).fingerprint
         }
         catch {
             Write-Warning "Could not read notification state; a notification may be repeated."
@@ -1170,9 +1170,7 @@ if (-not $NoUi) {
     }
 
     try {
-        @{ fingerprint = $Fingerprint } |
-            ConvertTo-Json |
-            Set-Content -LiteralPath $NotificationStateFile -Encoding UTF8
+        Write-AtomicJsonFile -Path $NotificationStateFile -Value @{ fingerprint = $Fingerprint }
     }
     catch {
         Write-Warning "Could not save notification state: $($_.Exception.Message)"
