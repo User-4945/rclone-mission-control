@@ -67,7 +67,7 @@ function Get-RecoveryState {
     }
 
     try {
-        return (Get-Content -LiteralPath $RecoveryStateFile -Raw | ConvertFrom-Json -ErrorAction Stop)
+        return (Get-Content -LiteralPath $RecoveryStateFile -Raw -Encoding UTF8 | ConvertFrom-Json -ErrorAction Stop)
     }
     catch {
         Write-Warning "Could not read the recovery state file."
