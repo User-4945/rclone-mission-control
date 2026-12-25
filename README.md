@@ -8,7 +8,7 @@
 
 > **Current stable release:** `v0.1.2`. Development builds are published as GitHub pre-releases. Monitoring works without drive mappings or WinFsp. Health checks do not restart mounts or reconnect accounts. Recovery and automatic mounting require explicit operator preferences.
 
-> **Release status:** `v0.1.2` is the latest stable release. `v0.1.9-alpha.1` is the current published development pre-release; it corrects the incomplete setup payload in `v0.1.9-alpha`. Preparation for **v0.2.0-alpha** (Pages channel reliability, checksum visibility, signing readiness, deeper diagnostics) is underway on the `prep/v0.2.0-alpha` branch.
+> **Release status:** `v0.1.2` is the latest stable release. `v0.1.9-alpha.1` is the current published development pre-release; it corrects the incomplete setup payload in `v0.1.9-alpha`. Preparation for **v0.2.0-alpha** (Pages channel reliability, checksum visibility, signing readiness, deeper diagnostics) has begun on `main` (PR #8 merged); no `v0.2.0-alpha` tag or release has been published yet.
 >
 > **Independent project:** Not affiliated with, endorsed by or maintained by the official Rclone project. Rclone must be installed separately.
 
@@ -46,7 +46,7 @@ Managing several Rclone cloud remotes can mean switching between commands, logs 
 
 - Windows 10 or later; Windows PowerShell 5.1.
 - An existing [Rclone](https://rclone.org/) installation and configured Rclone remotes.
-- Microsoft Edge WebView2 Evergreen Runtime for the desktop window. The Windows EXE is self-contained and does not require a separate .NET installation.
+- Microsoft Edge WebView2 Evergreen Runtime for the desktop window. The **Windows Setup EXE** is self-contained and does not require a separate .NET installation to run setup; the installed **Desktop app (`MissionControl.Desktop.exe`)** is framework-dependent and requires the **.NET 10 Desktop Runtime (x64)**.
 - [WinFsp](https://winfsp.dev/) **only** if mounting remotes to Windows drive letters.
 
 ### Quick start
