@@ -58,7 +58,7 @@ try {
     }
 
     $currentState = if (Test-Path -LiteralPath $RecoveryStateFile -PathType Leaf) {
-        Get-Content -LiteralPath $RecoveryStateFile -Raw | ConvertFrom-Json -ErrorAction Stop
+        Get-Content -LiteralPath $RecoveryStateFile -Raw -Encoding UTF8 | ConvertFrom-Json -ErrorAction Stop
     }
     else {
         $null
@@ -123,7 +123,7 @@ try {
         if (-not (Test-Path -LiteralPath $statusPath -PathType Leaf)) {
             throw "The health check did not produce a status snapshot."
         }
-        $freshStatus = Get-Content -LiteralPath $statusPath -Raw | ConvertFrom-Json -ErrorAction Stop
+        $freshStatus = Get-Content -LiteralPath $statusPath -Raw -Encoding UTF8 | ConvertFrom-Json -ErrorAction Stop
         if (-not (Test-RemoteRecoveryOutcome -Status $freshStatus `
                 -RemoteName $Remote.Name -ExpectedOutcome "Access")) {
             throw "A fresh health check did not confirm access to $($Remote.Name)."

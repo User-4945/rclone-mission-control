@@ -717,6 +717,37 @@ if ($PreviousMountPlanPath -and (Test-Path -LiteralPath $PreviousMountPlanPath -
         }
     }
 
+    $unicodeFixture = Join-Path $TemporaryRoot "unicode-json"
+    New-Item -Path $unicodeFixture -ItemType Directory -Force | Out-Null
+    $unicodeRemoteName = "M$([char]0x00FC)nchen Drive - Caf$([char]0x00E9)"
+    $unicodeStatusPath = Join-Path $unicodeFixture "status.json"
+    Write-AtomicJsonFile -Path $unicodeStatusPath -Value ([ordered]@{
+        remotes = @(
+            [ordered]@{
+                name = $unicodeRemoteName
+                status = "Healthy"
+                accessStatus = "available"
+                mounted = $true
+                mountStatus = "available"
+            }
+        )
+    })
+    $roundTrippedStatus = Get-Content -LiteralPath $unicodeStatusPath -Raw -Encoding UTF8 | ConvertFrom-Json -ErrorAction Stop
+    Assert-True (Test-RemoteRecoveryOutcome -Status $roundTrippedStatus -RemoteName $unicodeRemoteName -ExpectedOutcome "Access") `
+        "Unicode remote name did not round-trip through BOM-less UTF-8 status.json for access verification."
+    Assert-True (Test-RemoteRecoveryOutcome -Status $roundTrippedStatus -RemoteName $unicodeRemoteName -ExpectedOutcome "Mount") `
+        "Unicode remote name did not round-trip through BOM-less UTF-8 status.json for mount verification."
+    $missingUtf8Reads = @(
+        Get-ChildItem -Path $ProjectRoot -Filter *.ps1 -File |
+            ForEach-Object {
+                Select-String -LiteralPath $_.FullName -Pattern 'Get-Content.*ConvertFrom-Json'
+            } |
+            Where-Object { $_.Line -notmatch '-Encoding\s+UTF8\b' }
+    )
+    Assert-True ($missingUtf8Reads.Count -eq 0) `
+        ("Found JSON reads missing -Encoding UTF8: " + (($missingUtf8Reads | ForEach-Object { "$($_.Filename):$($_.LineNumber)" }) -join ", "))
+    Write-Output "PASS: BOM-less UTF-8 JSON reads preserve Unicode remote names"
+
     Write-Output "All synthetic Mission Control checks passed."
 }
 finally {
