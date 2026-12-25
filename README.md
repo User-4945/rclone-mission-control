@@ -8,7 +8,7 @@
 
 > **Current stable release:** `v0.1.2`. Development builds are published as GitHub pre-releases. Monitoring works without drive mappings or WinFsp. Health checks do not restart mounts or reconnect accounts. Recovery and automatic mounting require explicit operator preferences.
 
-> **Release status:** `v0.1.2` is the latest stable release. `v0.1.9-alpha.1` is the current development pre-release; it corrects the incomplete setup payload in `v0.1.9-alpha`.
+> **Release status:** `v0.1.2` is the latest stable release. `v0.1.9-alpha.1` is the current published development pre-release; it corrects the incomplete setup payload in `v0.1.9-alpha`. Preparation for **v0.2.0-alpha** (Pages channel reliability, checksum visibility, signing readiness, deeper diagnostics) is underway on the `prep/v0.2.0-alpha` branch.
 >
 > **Independent project:** Not affiliated with, endorsed by or maintained by the official Rclone project. Rclone must be installed separately.
 
@@ -54,7 +54,7 @@ Managing several Rclone cloud remotes can mean switching between commands, logs 
 1. Install Rclone and configure a remote.
 2. Download the **Windows Setup EXE** from [Releases](https://github.com/User-4945/rclone-mission-control/releases). The published installer is **unsigned**; an optional ZIP is also available.
 3. Close any running Mission Control window and run setup.
-4. Select the existing folder containing `rclone.exe`. Beginning with `v0.1.8-alpha-3`, Mission Control installs independently under `%LOCALAPPDATA%\Programs\Rclone Mission Control` and references Rclone in its existing location.
+4. Select the existing folder containing `rclone.exe`. Beginning with `v0.1.8-alpha-3`, Mission Control installs independently under `%LOCALAPPDATA%\\Programs\\Rclone Mission Control` and references Rclone in its existing location.
 5. Inspect the discovered remotes. Choose a free drive letter or **Monitoring only**, opt individual remotes into **Mount at sign-in**, and review the separate **Start Mission Control when I sign in** choice.
 6. Launch **Rclone Mission Control** from the Start menu and run a health check.
 
@@ -122,17 +122,17 @@ Never upload `rclone.conf`, OAuth tokens, personal cloud data or unredacted logs
 Development regression scripts use synthetic remotes and disposable configurations. From a source checkout:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\tests\Test-MissionControl.ps1"
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\tests\Test-AutoMountPreferences.ps1"
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\tests\Test-StartupRegistration.ps1"
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\tests\Test-UninstallCleanup.ps1" -RcloneExecutable "C:\path\to\rclone.exe"
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\tests\Test-WindowsInstall.ps1" -RcloneExecutable "C:\path\to\rclone.exe"
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\tests\Test-WindowsSetup.ps1" -RcloneExecutable "C:\path\to\rclone.exe"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\\tests\\Test-MissionControl.ps1"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\\tests\\Test-AutoMountPreferences.ps1"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\\tests\\Test-StartupRegistration.ps1"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\\tests\\Test-UninstallCleanup.ps1" -RcloneExecutable "C:\\path\\to\\rclone.exe"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\\tests\\Test-WindowsInstall.ps1" -RcloneExecutable "C:\\path\\to\\rclone.exe"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\\tests\\Test-WindowsSetup.ps1" -RcloneExecutable "C:\\path\\to\\rclone.exe"
 ```
 
 A passing isolated regression check does not prove an unreleased installer or live cloud-mount behaviour is safe. Test installers on disposable Windows environments, and never run destructive tests against real cloud accounts.
 
-[Roadmap](./docs/roadmap.md) · [v0.1.9-alpha.1 notes](./docs/release-notes-v0.1.9-alpha.1.md) · [v0.1.9-alpha notes](./docs/release-notes-v0.1.9-alpha.md) · [v0.1.8-alpha-3 notes](./docs/release-notes-v0.1.8-alpha-3.md)
+[Roadmap](./docs/roadmap.md) · [v0.2.0-alpha preparation](./docs/release-notes-v0.2.0-alpha.md) · [v0.1.9-alpha.1 notes](./docs/release-notes-v0.1.9-alpha.1.md) · [v0.1.9-alpha notes](./docs/release-notes-v0.1.9-alpha.md) · [v0.1.8-alpha-3 notes](./docs/release-notes-v0.1.8-alpha-3.md)
 
 ## Privacy, dependencies and code signing
 

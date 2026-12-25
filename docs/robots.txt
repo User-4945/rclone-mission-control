@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://user-4945.github.io/rclone-mission-control/sitemap.xml
