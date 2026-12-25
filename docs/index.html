@@ -460,18 +460,23 @@ footer { padding: 48px 0 28px; border-top: 1px solid var(--border); }
     function releaseAsset(release, pattern) {
         return (release.assets || []).find(function (asset) { return pattern.test(asset.name); });
     }
-    function extractExeSha256(body) {
+    function getExeSha256(installerAsset, body) {
+        if (installerAsset && typeof installerAsset.digest === "string") {
+            const apiDigest = installerAsset.digest.trim().match(/^sha256:([A-Fa-f0-9]{64})$/);
+            if (apiDigest) return { value: apiDigest[1].toUpperCase(), source: "api" };
+        }
         if (!body) return null;
+        const assetName = installerAsset && installerAsset.name ? installerAsset.name.toLowerCase() : "";
         const lines = String(body).split(/\r?\n/);
         for (let i = 0; i < lines.length; i++) {
             const line = lines[i];
-            if (/exe|setup/i.test(line)) {
-                const m = line.match(/\b([A-Fa-f0-9]{64})\b/);
-                if (m) return m[1].toUpperCase();
+            const lowerLine = line.toLowerCase();
+            if ((assetName && lowerLine.includes(assetName)) || /\b(?:exe|setup)\b/i.test(line)) {
+                const match = line.match(/\b([A-Fa-f0-9]{64})\b/);
+                if (match) return { value: match[1].toUpperCase(), source: "notes" };
             }
         }
-        const any = String(body).match(/\b([A-Fa-f0-9]{64})\b/);
-        return any ? any[1].toUpperCase() : null;
+        return null;
     }
     function applyRelease(channel, release) {
         const elements = releaseElements[channel];
@@ -486,58 +491,68 @@ footer { padding: 48px 0 28px; border-top: 1px solid var(--border); }
         elements.download.textContent = installer ? "⬇️ Download " + release.tag_name : "View " + release.tag_name;
         elements.zip.href = zip ? zip.browser_download_url : release.html_url;
         elements.zip.textContent = zip ? "ZIP option" : "Release assets";
-        const digest = extractExeSha256(release.body);
-        if (digest && elements.hash) {
+        const digestInfo = getExeSha256(installer, release.body);
+        if (digestInfo && elements.hash) {
             elements.hash.hidden = false;
-            elements.hash.textContent = "SHA-256 (EXE): " + digest;
-            elements.hash.title = "Published digest from the release notes. Verify after download.";
+            elements.hash.textContent = "SHA-256 (EXE): " + digestInfo.value;
+            elements.hash.title = digestInfo.source === "api"
+                ? "Official GitHub Releases asset digest. Verifies download integrity, not Authenticode signing."
+                : "Published digest from the release notes. Verifies download integrity, not Authenticode signing.";
         } else if (elements.hash) {
             elements.hash.hidden = true;
             elements.hash.textContent = "";
         }
     }
+    async function fetchJsonOk(url) {
+        const response = await fetch(url, { headers: { Accept: "application/vnd.github+json" } });
+        if (!response.ok) throw new Error("GitHub release lookup failed (" + response.status + ")");
+        return response.json();
+    }
     async function loadReleaseChannels() {
         const apiRoot = "https://api.github.com/repos/User-4945/rclone-mission-control/releases";
         const status = document.getElementById("releaseStatus");
-        try {
-            const responses = await Promise.all([
-                fetch(apiRoot + "/latest", { headers: { Accept: "application/vnd.github+json" } }),
-                fetch(apiRoot + "?per_page=30", { headers: { Accept: "application/vnd.github+json" } })
-            ]);
-            if (!responses.every(function (response) { return response.ok; })) throw new Error("GitHub release lookup failed");
-            const latestPayload = await responses[0].json();
-            const releases = await responses[1].json();
-            if (!Array.isArray(releases) || releases.length === 0) throw new Error("No published releases");
-            let stable = null;
-            if (latestPayload && !latestPayload.draft && !latestPayload.prerelease) stable = latestPayload;
-            else stable = releases.find(function (r) { return !r.draft && !r.prerelease; }) || null;
-            const preview = releases
-                .filter(function (release) { return !release.draft && release.prerelease && release.published_at; })
-                .sort(function (left, right) { return new Date(right.published_at) - new Date(left.published_at); })[0] || null;
-            let verified = 0;
-            if (stable) {
-                applyRelease("stable", stable);
-                document.getElementById("heroStableLink").href = releaseElements.stable.download.href;
-                document.getElementById("heroStableLink").lastChild.textContent = " Download " + stable.tag_name;
-                verified += 1;
-            }
-            if (preview) {
-                applyRelease("preview", preview);
-                document.getElementById("heroPreviewLink").href = releaseElements.preview.download.href;
-                document.getElementById("heroPreviewLink").lastChild.textContent = " Try " + preview.tag_name;
-                document.getElementById("announcementText").textContent = "Latest prerelease: " + preview.tag_name + " is available for testing.";
-                document.getElementById("announcementLink").href = preview.html_url;
-                document.getElementById("announcementLink").textContent = "Read release notes →";
-                verified += 1;
-            } else if (stable) {
-                document.getElementById("announcementText").textContent = "Latest stable: " + stable.tag_name + " is the recommended channel.";
-                document.getElementById("announcementLink").href = stable.html_url;
-                document.getElementById("announcementLink").textContent = "Read release notes →";
-            }
-            if (verified === 2) status.textContent = "Stable and prerelease versions verified from GitHub Releases.";
-            else if (verified === 1) status.textContent = "One release channel verified from GitHub Releases. Other links still open the official pages.";
-            else throw new Error("Release channels were incomplete");
-        } catch (_) {
+        const results = await Promise.allSettled([
+            fetchJsonOk(apiRoot + "/latest"),
+            fetchJsonOk(apiRoot + "?per_page=30")
+        ]);
+        const latestPayload = results[0].status === "fulfilled" ? results[0].value : null;
+        const releases = results[1].status === "fulfilled" && Array.isArray(results[1].value) ? results[1].value : [];
+        let stable = null;
+        if (latestPayload && !latestPayload.draft && !latestPayload.prerelease) {
+            stable = latestPayload;
+        } else if (releases.length > 0) {
+            stable = releases.find(function (r) { return !r.draft && !r.prerelease; }) || null;
+        }
+        const preview = releases
+            .filter(function (release) { return !release.draft && release.prerelease && release.published_at; })
+            .sort(function (left, right) { return new Date(right.published_at) - new Date(left.published_at); })[0] || null;
+        let verified = 0;
+        if (stable) {
+            applyRelease("stable", stable);
+            document.getElementById("heroStableLink").href = releaseElements.stable.download.href;
+            document.getElementById("heroStableLink").lastChild.textContent = " Download " + stable.tag_name;
+            verified += 1;
+        }
+        if (preview) {
+            applyRelease("preview", preview);
+            document.getElementById("heroPreviewLink").href = releaseElements.preview.download.href;
+            document.getElementById("heroPreviewLink").lastChild.textContent = " Try " + preview.tag_name;
+            document.getElementById("announcementText").textContent = "Latest prerelease: " + preview.tag_name + " is available for testing.";
+            document.getElementById("announcementLink").href = preview.html_url;
+            document.getElementById("announcementLink").textContent = "Read release notes →";
+            verified += 1;
+        } else if (stable) {
+            document.getElementById("announcementText").textContent = "Latest stable: " + stable.tag_name + " is the recommended channel.";
+            document.getElementById("announcementLink").href = stable.html_url;
+            document.getElementById("announcementLink").textContent = "Read release notes →";
+        }
+        if (verified === 2) {
+            status.textContent = "Stable and prerelease versions verified from GitHub Releases.";
+        } else if (stable) {
+            status.textContent = "Stable release verified from GitHub Releases. Prerelease links still open the official Releases page.";
+        } else if (preview) {
+            status.textContent = "Prerelease verified from GitHub Releases. Stable links still open the official Releases page.";
+        } else {
             status.textContent = "Live version lookup is unavailable. The buttons still open the official GitHub Releases pages.";
         }
     }
