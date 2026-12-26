@@ -7,6 +7,10 @@ param(
 
 $ErrorActionPreference = "Stop"
 $projectRoot = Split-Path -Parent $PSScriptRoot
+$expectedVersion = [IO.File]::ReadAllText(
+    (Join-Path $projectRoot "version.txt"),
+    [Text.Encoding]::UTF8
+).Trim()
 $fixtureRoot = Join-Path ([IO.Path]::GetTempPath()) ("MissionControl-Uninstall-设置-" + [guid]::NewGuid())
 $rcloneRoot = Join-Path $fixtureRoot "Rclone source"
 $appRoot = Join-Path $fixtureRoot "Mission Control app"
@@ -48,8 +52,8 @@ try {
     $installManifest = Get-Content -LiteralPath (Join-Path $appRoot "mission-control-install.json") `
         -Raw -Encoding UTF8 | ConvertFrom-Json -ErrorAction Stop
     if ($installManifest.product -cne "Rclone Mission Control" -or
-        $installManifest.version -cne "0.1.9-alpha.1") {
-        throw "The independent install manifest does not identify v0.1.9-alpha.1."
+        $installManifest.version -cne $expectedVersion) {
+        throw "The independent install manifest does not identify v$expectedVersion."
     }
 
     & (Join-Path $appRoot "Uninstall-MissionControl.ps1") `

@@ -82,6 +82,7 @@ jobs:
       - name: Run disposable regression tests
         shell: pwsh
         run: |
+          & .\tests\Test-VersionConsistency.ps1 -DotNetPath dotnet.exe
           & .\tests\Test-MissionControl.ps1
           & .\tests\Test-AutoMountPreferences.ps1
           & .\tests\Test-StartupRegistration.ps1

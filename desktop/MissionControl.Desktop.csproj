@@ -16,9 +16,6 @@
     <Product>Rclone Mission Control</Product>
     <Description>Rclone Mission Control desktop application</Description>
     <Company>Rclone Mission Control contributors</Company>
-    <Version>0.1.9-alpha.1</Version>
-    <InformationalVersion>0.1.9-alpha.1</InformationalVersion>
-    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <DebugType>none</DebugType>
     <DebugSymbols>false</DebugSymbols>
   </PropertyGroup>

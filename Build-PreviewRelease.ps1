@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string]$OutputPath = (Join-Path $PSScriptRoot "dist\Rclone-Mission-Control-v0.1.9-alpha.1.zip"),
+    [string]$OutputPath,
 
     [string]$DotNetPath = "dotnet.exe"
 )
@@ -9,6 +9,11 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
 $ProjectRoot = [System.IO.Path]::GetFullPath($PSScriptRoot)
+. (Join-Path $ProjectRoot "version.ps1")
+$productVersion = Get-MissionControlVersion -ProjectRoot $ProjectRoot
+if ([string]::IsNullOrWhiteSpace($OutputPath)) {
+    $OutputPath = Join-Path $ProjectRoot "dist\Rclone-Mission-Control-v$productVersion.zip"
+}
 $dotnetCommand = Get-Command $DotNetPath -ErrorAction SilentlyContinue
 if (-not $dotnetCommand -or -not (Test-Path -LiteralPath $dotnetCommand.Source -PathType Leaf)) {
     throw ".NET 10 SDK was not found. Install the .NET 10 SDK or pass its dotnet.exe path with -DotNetPath."
@@ -38,6 +43,7 @@ Copy-Item -LiteralPath $desktopExecutable `
 
 $allowList = @(
     ".gitignore",
+    "Directory.Build.props",
     "Build-PreviewRelease.ps1",
     "Build-Installer.ps1",
     "check-rclone.ps1",
@@ -98,6 +104,7 @@ $allowList = @(
     "docs\release-notes-v0.1.8-alpha-3.md",
     "docs\release-notes-v0.1.9-alpha.md",
     "docs\release-notes-v0.1.9-alpha.1.md",
+    "docs\release-notes-v0.2.0-alpha.md",
     "docs\screenshots\desktop-light.png",
     "docs\screenshots\desktop-dark.png",
     "docs\roadmap.md",
@@ -106,10 +113,13 @@ $allowList = @(
     "docs\screenshots\recovery-result.png",
     "tests\Start-SyntheticDashboard.ps1",
     "tests\Test-MissionControl.ps1",
+    "tests\Test-VersionConsistency.ps1",
     "tests\Test-AutoMountPreferences.ps1",
     "tests\Test-WindowsSetup.ps1",
     "tests\Test-WindowsInstall.ps1",
-    "tests\fixtures\mock-rclone.cmd"
+    "tests\fixtures\mock-rclone.cmd",
+    "version.txt",
+    "version.ps1"
 )
 
 # Keep the release package contract aligned with the files the installer

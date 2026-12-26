@@ -1,0 +1,8 @@
+<Project>
+  <PropertyGroup>
+    <MissionControlVersion>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)version.txt').Trim())</MissionControlVersion>
+    <Version>$(MissionControlVersion)</Version>
+    <InformationalVersion>$(MissionControlVersion)</InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+</Project>

@@ -20,6 +20,8 @@ This document tracks work that prepares the **v0.2.0-alpha** development line. I
 - Deterministic health-state tests and PowerShell 7–safe synthetic API tests
 - Transparent code-signing compliance preparation
 - GitHub Pages landing redesign
+- Centralized product version metadata for the desktop app, setup EXE, ZIP,
+  Installed Apps entry and install manifest
 
 ## Safety (unchanged)
 

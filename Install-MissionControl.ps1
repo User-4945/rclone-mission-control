@@ -77,6 +77,8 @@ $appFiles = @(
     "start-signin-hidden.vbs",
     "start-api.ps1",
     "THIRD-PARTY-NOTICES.md",
+    "version.txt",
+    "version.ps1",
     "docs\release-notes-v0.1.0-preview.md",
     "docs\release-notes-v0.1.2-beta.md",
     "docs\release-notes-v0.1.4-alpha.md",
@@ -84,6 +86,7 @@ $appFiles = @(
     "docs\release-notes-v0.1.8-alpha-3.md",
     "docs\release-notes-v0.1.9-alpha.md",
     "docs\release-notes-v0.1.9-alpha.1.md",
+    "docs\release-notes-v0.2.0-alpha.md",
     "docs\screenshots\desktop-light.png",
     "docs\screenshots\desktop-dark.png",
     "docs\roadmap.md",
@@ -98,6 +101,9 @@ $missingFiles = @($appFiles | Where-Object {
 if ($missingFiles.Count -gt 0) {
     throw "The source package is incomplete. Missing: $($missingFiles -join ', ')"
 }
+
+. (Join-Path $sourceRoot "version.ps1")
+$productVersion = Get-MissionControlVersion -ProjectRoot $sourceRoot
 
 $conflicts = @($appFiles | Where-Object {
     Test-Path -LiteralPath (Join-Path $targetRoot $_) -PathType Leaf
@@ -216,7 +222,7 @@ if ($ApplicationDirectory) {
     })
     . (Join-Path $sourceRoot "rclone-common.ps1")
     Write-AtomicJsonFile -Path (Join-Path $targetRoot "mission-control-install.json") -Value @{
-        product="Rclone Mission Control"; version="0.1.9-alpha.1"; files=$installedFiles
+        product="Rclone Mission Control"; version=$productVersion; files=$installedFiles
     }
 }
 $standardRoot = Join-Path ([Environment]::GetFolderPath("LocalApplicationData")) "Programs\Rclone Mission Control"
@@ -224,7 +230,7 @@ if ($ApplicationDirectory -and $targetRoot -eq $standardRoot) {
     $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey("Software\Microsoft\Windows\CurrentVersion\Uninstall\RcloneMissionControl")
     try {
         $key.SetValue("DisplayName","Rclone Mission Control")
-        $key.SetValue("DisplayVersion","0.1.9-alpha.1")
+        $key.SetValue("DisplayVersion",$productVersion)
         $key.SetValue("InstallLocation",$targetRoot)
         $key.SetValue("DisplayIcon",(Join-Path $targetRoot "mission-control.ico"))
         $uninstaller = Join-Path $targetRoot "Uninstall-MissionControl.ps1"
