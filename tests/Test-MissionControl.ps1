@@ -739,6 +739,7 @@ if ($PreviousMountPlanPath -and (Test-Path -LiteralPath $PreviousMountPlanPath -
         "Unicode remote name did not round-trip through BOM-less UTF-8 status.json for mount verification."
     $missingUtf8Reads = @(
         Get-ChildItem -Path $ProjectRoot -Filter *.ps1 -File |
+            Where-Object { -not $_.Name.StartsWith(".", [StringComparison]::Ordinal) } |
             ForEach-Object {
                 Select-String -LiteralPath $_.FullName -Pattern 'Get-Content.*ConvertFrom-Json'
             } |
